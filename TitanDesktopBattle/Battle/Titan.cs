@@ -93,6 +93,7 @@ namespace TitanDesktopBattle.Battle
                         _body.X = _battleStopX;
                         State = TitanState.Roaring;
                         _body.Play("roar", restart: true);
+                        _stage.PlaySfx(SfxKind.Roar, 0.72);
                         EmitShoulderSteam(3);
                     }
                     break;
@@ -130,6 +131,7 @@ namespace TitanDesktopBattle.Battle
                         {
                             _roarCooldown = 4.5 + _stage.Rng.NextDouble() * 2.0;
                             _body.Play("roar", restart: true);
+                            _stage.PlaySfx(SfxKind.Roar, 0.65);
                             EmitShoulderSteam(2);
                         }
                     }
@@ -224,7 +226,8 @@ namespace TitanDesktopBattle.Battle
             Hp = forceFatal ? 0 : Math.Max(0, Hp - 1);
             Point nape = NapePoint;
 
-            // 목덜미 타격 증기 폭발 + 스파크
+            // 목덜미 타격 증기 폭발 + 스파크 + 효과음
+            _stage.PlaySfx(SfxKind.Impact, forceFatal || Hp == 0 ? 1.0 : 0.82);
             _stage.Sparks(nape, forceFatal || Hp == 0 ? 7 : 4, forceFatal || Hp == 0 ? 1.15 : 0.85);
             for (int i = 0; i < (Hp == 0 ? 5 : 3); i++)
             {
@@ -240,6 +243,7 @@ namespace TitanDesktopBattle.Battle
                 State = TitanState.Collapsing;
                 _steamTimer = 0;
                 _body.Play("collapse", restart: true);
+                _stage.PlaySfx(SfxKind.Collapse, 0.90);
                 // 쓰러질 때 발밑 충격 먼지/증기
                 _stage.SteamPuff(new Point(_body.X - 35, _stage.GroundY - 14), 0.72, -35, -18);
                 _stage.SteamPuff(new Point(_body.X + 35, _stage.GroundY - 14), 0.72, 35, -18);
@@ -255,6 +259,7 @@ namespace TitanDesktopBattle.Battle
             _stepTimer += dt;
             if (_stepTimer < interval) return;
             _stepTimer = 0;
+            _stage.PlaySfx(SfxKind.Stomp, 0.48);
             double offset = _stage.Rng.Next(-38, 39);
             _stage.SteamPuff(
                 new Point(_body.X + offset, _stage.GroundY - 10),

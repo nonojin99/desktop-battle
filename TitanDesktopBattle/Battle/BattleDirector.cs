@@ -20,9 +20,9 @@ namespace TitanDesktopBattle.Battle
         private bool _saluteTriggered;
         private int _round;
 
-        public BattleDirector(Canvas canvas, SpriteLibrary sprites, double width, double height, Func<IReadOnlyList<Point>>? windowAnchorProvider = null)
+        public BattleDirector(Canvas canvas, SpriteLibrary sprites, double width, double height, Func<IReadOnlyList<Point>>? windowAnchorProvider = null, AudioEngine? audio = null)
         {
-            _stage = new Stage(canvas, sprites, width, height, windowAnchorProvider);
+            _stage = new Stage(canvas, sprites, width, height, windowAnchorProvider, audio);
             Reset();
         }
 

@@ -128,6 +128,8 @@ namespace TitanDesktopBattle.Battle
                         if (u >= 1 && !_wired)
                         {
                             _wired = true;
+                            _stage.PlaySfx(SfxKind.Wire, 0.72);
+                            _stage.PlaySfx(SfxKind.Gas, 0.62);
                             _stage.Sparks(_anchor, 3, 0.7);
                             // 발밑 가스 분사!
                             _stage.SteamPuff(new Point(_body.X, _body.Y - 12), 0.52, (_body.X - _anchor.X) * 0.18, 22);
@@ -189,6 +191,8 @@ namespace TitanDesktopBattle.Battle
                             (_dashStart.X + nape.X) * 0.5 + _titan.BackDirection * 45,
                             Math.Min(_dashStart.Y, nape.Y) - 65);
 
+                        _stage.PlaySfx(SfxKind.Wire, 0.78);
+                        _stage.PlaySfx(SfxKind.Gas, 0.70);
                         _stage.Sparks(_titan.ShoulderHookPoint(true), 3, 0.75);
                         _stage.SteamPuff(WaistPoint(), 0.58, -_titan.BackDirection * 65, -20);
                     }
@@ -258,6 +262,7 @@ namespace TitanDesktopBattle.Battle
                     {
                         _slashHitDone = true;
                         Point nape = _titan.NapePoint;
+                        _stage.PlaySfx(SfxKind.Slash, _isCaptain ? 0.95 : 0.82);
                         _stage.SlashArc(nape, _isCaptain ? 1.38 : 1.12, _body.FlipX ? 165 : -18, _body.FlipX);
                         _stage.RequestHitstop(BattleConfig.HitstopSeconds);
                         if (!_isCaptain)
@@ -267,6 +272,7 @@ namespace TitanDesktopBattle.Battle
                         else
                         {
                             // 병장의 1타: 먼저 스파크 + 증기 분출
+                            _stage.PlaySfx(SfxKind.Impact, 0.75);
                             _stage.Sparks(nape, 5, 1.0);
                             _stage.SteamPuff(nape, 0.7, 0, -45);
                         }
@@ -277,6 +283,7 @@ namespace TitanDesktopBattle.Battle
                     {
                         _secondSlashDone = true;
                         Point nape = _titan.NapePoint;
+                        _stage.PlaySfx(SfxKind.Slash, 1.0);
                         _stage.SlashArc(new Point(nape.X + 8, nape.Y - 6), 1.55, _body.FlipX ? 25 : -150, !_body.FlipX);
                         _stage.RequestHitstop(BattleConfig.HitstopSeconds * 1.45);
                         _titan.TakeNapeHit(forceFatal: true);

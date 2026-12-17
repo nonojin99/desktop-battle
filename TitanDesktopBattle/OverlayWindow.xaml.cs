@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Interop;
@@ -15,16 +16,18 @@ namespace TitanDesktopBattle
 {
     /// <summary>
     /// 작업 영역 전체를 덮는 투명·최상위·클릭 투과 오버레이 창.
-    /// - 단축키: Ctrl+Alt+Q 종료 / Ctrl+Alt+R 처음부터 다시 / Ctrl+Alt+P 일시정지·재개
-    /// - 시스템 트레이 아이콘 우클릭 메뉴로도 프롬프트 없이 간편 제어 가능
+    /// - 단축키: Ctrl+Alt+Q 종료 / Ctrl+Alt+R 처음부터 다시 / Ctrl+Alt+P 일시정지·재개 / Ctrl+Alt+M BGM 음소거
+    /// - 시스템 트레이 아이콘 우클릭 메뉴로 BGM·효과음·볼륨·사용자 MP3 선택까지 프롬프트 없이 제어 가능
     /// </summary>
     public partial class OverlayWindow : Window
     {
         private const int HotkeyQuit = 1;
         private const int HotkeyRestart = 2;
         private const int HotkeyPause = 3;
+        private const int HotkeyMuteBgm = 4;
 
         private readonly SpriteLibrary _library;
+        private readonly AudioEngine _audio = new();
         private readonly Stopwatch _clock = new();
         private TimeSpan _lastTick;
         private double _accumulator;
@@ -34,6 +37,10 @@ namespace TitanDesktopBattle
         private IntPtr _hwnd;
         private WinForms.NotifyIcon? _trayIcon;
         private WinForms.ToolStripMenuItem? _pauseMenuItem;
+        private WinForms.ToolStripMenuItem? _bgmMuteItem;
+        private WinForms.ToolStripMenuItem? _sfxMuteItem;
+        private WinForms.ToolStripMenuItem? _resetBgmItem;
+        private readonly List<(double Vol, WinForms.ToolStripMenuItem Item)> _volItems = new();
 
         public OverlayWindow(SpriteLibrary library)
         {
@@ -62,7 +69,7 @@ namespace TitanDesktopBattle
             Dispatcher.BeginInvoke(() =>
             {
                 FitToWorkArea();
-                _director = new BattleDirector(StageCanvas, _library, ActualWidth, ActualHeight, QueryWindowAnchors);
+                _director = new BattleDirector(StageCanvas, _library, ActualWidth, ActualHeight, QueryWindowAnchors, _audio);
             });
         }
 
@@ -78,6 +85,7 @@ namespace TitanDesktopBattle
             Native.RegisterHotKey(_hwnd, HotkeyQuit, mods, 0x51);    // Q
             Native.RegisterHotKey(_hwnd, HotkeyRestart, mods, 0x52); // R
             Native.RegisterHotKey(_hwnd, HotkeyPause, mods, 0x50);   // P
+            Native.RegisterHotKey(_hwnd, HotkeyMuteBgm, mods, 0x4D); // M
 
             SetupTrayIcon();
         }
@@ -90,12 +98,43 @@ namespace TitanDesktopBattle
             var titleItem = new WinForms.ToolStripMenuItem("진격의 거인 데스크톱 배틀") { Enabled = false };
             var restartItem = new WinForms.ToolStripMenuItem("처음부터 다시 (Ctrl+Alt+R)", null, (_, _) => Dispatcher.Invoke(() => _director?.Reset()));
             _pauseMenuItem = new WinForms.ToolStripMenuItem("일시정지 (Ctrl+Alt+P)", null, (_, _) => Dispatcher.Invoke(TogglePause));
+
+            _bgmMuteItem = new WinForms.ToolStripMenuItem("BGM 재생 (Ctrl+Alt+M)", null, (_, _) => Dispatcher.Invoke(ToggleBgmMute));
+            _sfxMuteItem = new WinForms.ToolStripMenuItem("전투 효과음(SFX) 재생", null, (_, _) => Dispatcher.Invoke(ToggleSfxMute));
+
+            var volumeMenu = new WinForms.ToolStripMenuItem("BGM 볼륨");
+            double[] levels = { 0.25, 0.50, 0.75, 1.00 };
+            foreach (double level in levels)
+            {
+                double captured = level;
+                var item = new WinForms.ToolStripMenuItem($"{(int)(captured * 100)}%", null, (_, _) => Dispatcher.Invoke(() =>
+                {
+                    _audio.SetBgmVolume(captured);
+                    SyncAudioMenuState();
+                }));
+                _volItems.Add((captured, item));
+                volumeMenu.DropDownItems.Add(item);
+            }
+
+            var pickBgmItem = new WinForms.ToolStripMenuItem("BGM 파일 선택 (MP3/WAV)...", null, (_, _) => Dispatcher.Invoke(PickCustomBgm));
+            _resetBgmItem = new WinForms.ToolStripMenuItem("기본 전투 BGM으로 복원", null, (_, _) => Dispatcher.Invoke(() =>
+            {
+                _audio.SetCustomBgm(null);
+                SyncAudioMenuState();
+            }));
+
             var quitItem = new WinForms.ToolStripMenuItem("종료 (Ctrl+Alt+Q)", null, (_, _) => Dispatcher.Invoke(Close));
 
             menu.Items.Add(titleItem);
             menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add(restartItem);
             menu.Items.Add(_pauseMenuItem);
+            menu.Items.Add(new WinForms.ToolStripSeparator());
+            menu.Items.Add(_bgmMuteItem);
+            menu.Items.Add(_sfxMuteItem);
+            menu.Items.Add(volumeMenu);
+            menu.Items.Add(pickBgmItem);
+            menu.Items.Add(_resetBgmItem);
             menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add(quitItem);
 
@@ -107,6 +146,55 @@ namespace TitanDesktopBattle
                 Visible = true,
             };
             _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(() => _director?.Reset());
+
+            SyncAudioMenuState();
+        }
+
+        private void SyncAudioMenuState()
+        {
+            if (_bgmMuteItem != null)
+                _bgmMuteItem.Checked = !_audio.BgmMuted;
+            if (_sfxMuteItem != null)
+                _sfxMuteItem.Checked = !_audio.SfxMuted;
+            if (_resetBgmItem != null)
+                _resetBgmItem.Enabled = !string.IsNullOrWhiteSpace(_audio.CustomBgmPath);
+
+            double cur = _audio.BgmVolume;
+            foreach (var (vol, item) in _volItems)
+                item.Checked = Math.Abs(cur - vol) < 0.13;
+        }
+
+        private void PickCustomBgm()
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = "진격의 거인 데스크톱 배틀 - BGM 파일 선택",
+                Filter = "오디오 파일 (*.mp3;*.wav;*.m4a;*.wma)|*.mp3;*.wav;*.m4a;*.wma|모든 파일 (*.*)|*.*",
+                CheckFileExists = true,
+            };
+            if (!string.IsNullOrWhiteSpace(_audio.CustomBgmPath))
+            {
+                string? dir = Path.GetDirectoryName(_audio.CustomBgmPath);
+                if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+                    dlg.InitialDirectory = dir;
+            }
+            if (dlg.ShowDialog() == true)
+            {
+                _audio.SetCustomBgm(dlg.FileName);
+                SyncAudioMenuState();
+            }
+        }
+
+        private void ToggleBgmMute()
+        {
+            _audio.ToggleBgmMute();
+            SyncAudioMenuState();
+        }
+
+        private void ToggleSfxMute()
+        {
+            _audio.ToggleSfxMute();
+            SyncAudioMenuState();
         }
 
         private static Drawing.Icon LoadTrayIcon()
@@ -124,6 +212,7 @@ namespace TitanDesktopBattle
         private void TogglePause()
         {
             _paused = !_paused;
+            _audio.SetPaused(_paused);
             if (_pauseMenuItem != null)
                 _pauseMenuItem.Text = _paused ? "재개 (Ctrl+Alt+P)" : "일시정지 (Ctrl+Alt+P)";
             if (!_paused)
@@ -143,7 +232,8 @@ namespace TitanDesktopBattle
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            _director = new BattleDirector(StageCanvas, _library, ActualWidth, ActualHeight, QueryWindowAnchors);
+            _director = new BattleDirector(StageCanvas, _library, ActualWidth, ActualHeight, QueryWindowAnchors, _audio);
+            _audio.StartBgm();
             _clock.Start();
             _lastTick = _clock.Elapsed;
             // CompositionTarget.Rendering + Stopwatch 델타 타임 루프 (60fps 부드러운 입체기동)
@@ -175,6 +265,7 @@ namespace TitanDesktopBattle
                 if (id == HotkeyQuit) Close();
                 else if (id == HotkeyRestart) _director?.Reset();
                 else if (id == HotkeyPause) TogglePause();
+                else if (id == HotkeyMuteBgm) ToggleBgmMute();
                 handled = true;
             }
             return IntPtr.Zero;
@@ -189,8 +280,10 @@ namespace TitanDesktopBattle
                 Native.UnregisterHotKey(_hwnd, HotkeyQuit);
                 Native.UnregisterHotKey(_hwnd, HotkeyRestart);
                 Native.UnregisterHotKey(_hwnd, HotkeyPause);
+                Native.UnregisterHotKey(_hwnd, HotkeyMuteBgm);
             }
             _source?.RemoveHook(WndProc);
+            _audio.Dispose();
             if (_trayIcon != null)
             {
                 _trayIcon.Visible = false;

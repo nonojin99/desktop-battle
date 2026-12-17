@@ -21,6 +21,7 @@ namespace TitanDesktopBattle.Battle
         private readonly List<SpriteEffect> _effects = new();
         private readonly List<FadingElement> _fades = new();
         private readonly Func<IReadOnlyList<Point>>? _windowAnchorProvider;
+        private readonly AudioEngine? _audio;
         private IReadOnlyList<Point> _cachedWindowAnchors = Array.Empty<Point>();
         private double _anchorRefreshTimer;
 
@@ -33,15 +34,18 @@ namespace TitanDesktopBattle.Battle
         public Random Rng { get; } = new();
         public double HitstopTimer { get; private set; }
 
-        public Stage(Canvas canvas, SpriteLibrary sprites, double width, double height, Func<IReadOnlyList<Point>>? windowAnchorProvider = null)
+        public Stage(Canvas canvas, SpriteLibrary sprites, double width, double height, Func<IReadOnlyList<Point>>? windowAnchorProvider = null, AudioEngine? audio = null)
         {
             Canvas = canvas;
             Sprites = sprites;
             Width = width;
             Height = height;
             _windowAnchorProvider = windowAnchorProvider;
+            _audio = audio;
             RefreshWindowAnchors();
         }
+
+        public void PlaySfx(SfxKind kind, double volumeScale = 1.0) => _audio?.PlaySfx(kind, volumeScale);
 
         public Actor AddActor(SpriteSheet sheet, double scale, double anchorX, double anchorY, int z)
         {

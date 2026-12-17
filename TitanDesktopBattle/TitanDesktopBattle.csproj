@@ -18,9 +18,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- 스프라이트시트(.png/.json)와 아이콘을 exe 내부에 내장하여 단일 실행 파일로도 바로 동작 -->
+    <!-- 스프라이트시트(.png/.json), 아이콘(.ico), 오디오(.wav)를 exe 내부에 내장하여 단일 실행 파일로 바로 동작 -->
     <EmbeddedResource Include="Assets\*.png" />
     <EmbeddedResource Include="Assets\*.json" />
+    <EmbeddedResource Include="Assets\*.wav" />
     <EmbeddedResource Include="Assets\app.ico" />
   </ItemGroup>
 
