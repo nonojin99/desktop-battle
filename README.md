@@ -10,16 +10,21 @@ Windows 바탕화면 위에 투명·최상위·클릭 투과 창(`WS_EX_TRANSPAR
 
 | 버전 | 단일 실행 파일 | 주요 연출 |
 |---|---|---|
-| **진격의 거인** | `release/TitanDesktopBattle.exe` ([다운로드](https://github.com/nonojin99/desktop-battle/raw/main/release/TitanDesktopBattle.exe)) | 작업표시줄 거인 행진, 열린 창 모서리 입체기동 와이어 스윙, 에렌·미카사·리바이 병장 합동 목덜미 회전참, 증발 & 경례 |
+| **진격의 거인 (3대 명장면)** | `release/TitanDesktopBattle.exe` ([다운로드](https://github.com/nonojin99/desktop-battle/raw/main/release/TitanDesktopBattle.exe)) | ① 조사병단 3인 합동 목덜미 토벌 ② 황금 번개 강하 초대형 거인 & 뇌창 일제 폭파 ③ 신호탄 + 기행종 2마리 리바이 병장 6연참 무쌍 |
 | **드래곤볼 Z (3대 명장면)** | `release/DragonBallBattle.exe` ([다운로드](https://github.com/nonojin99/desktop-battle/raw/main/release/DragonBallBattle.exe)) | ① 나메크성 크리링 폭발→초사이어인 각성 ② 셀 게임 부자 에네르기파 대결 ③ 마인부우 vs 초사이어인 3 오천크스(슈퍼 고스트 가미카제 어택) |
 
 ---
 
 ## 1. 진격의 거인 데스크톱 배틀 (`TitanDesktopBattle`)
 
-- **전투 연출**: 거인이 작업 표시줄을 걸어 들어와 포효하면, 조사병단 3인이 현재 열려 있는 Windows 창 상단 모서리(DPI 보정)에 쌍와이어를 꽂고 진자 스윙 → 거인 어깨 재고정 → 목덜미 회전참(히트스톱 + 참격 + 증기 폭발) → 붕괴 및 뼈대 증발 → "심장을 바쳐라" 경례 순으로 반복됩니다.
-- **오디오**: 오리지널 오케스트라·타이고 전투 BGM + 7종 SFX 내장. 트레이 메뉴에서 보유한 MP3/WAV로 교체 가능.
-- **단축키**: `Ctrl+Alt+R`(재시작) / `Ctrl+Alt+P`(일시정지) / `Ctrl+Alt+M`(BGM 음소거) / `Ctrl+Alt+Q`(종료)
+하나의 `.exe` 안에 3대 명장면이 모두 들어 있으며, 기본으로 자동 순환하거나 트레이 메뉴·단축키로 원하는 장면만 고정 재생할 수 있습니다.
+
+1. **트로스트구 탈환 (`Ctrl+Alt+1`)**: 작업표시줄 거인 행진 → 열린 Windows 창 상단 모서리(DPI 보정) 쌍와이어 스윙 → 에렌·미카사·리바이 병장 합동 목덜미 회전참 → 붕괴·뼈대 증발 & 경례
+2. **시간시나구 결전 (`Ctrl+Alt+2`)**: 하늘에서 내리꽂히는 **황금 변신 번개 기둥** → 초대형 거인 강하 → 조사병단 3인 고공 기동 & **뇌창(Thunder Spear) 3발 일제 폭파**
+3. **아커만 각성 (`Ctrl+Alt+3`)**: 에렌(녹연)·미카사(흑연) **신호탄** 발사 → 좌·우 기행종 거인 2마리 대상 **리바이 병장 초고속 6연속 회전참 무쌍**
+
+- **오디오**: 오리지널 오케스트라·타이고 전투 BGM + 11종 SFX(와이어·가스·참격·타격·발걸음·포효·붕괴·변신 번개·뇌창·폭발·신호탄) 내장. 트레이 메뉴에서 보유한 MP3/WAV로 교체 가능.
+- **단축키**: `Ctrl+Alt+0`(3장면 자동 순환) / `Ctrl+Alt+1·2·3`(장면 즉시 전환) / `Ctrl+Alt+R`(재시작) / `Ctrl+Alt+P`(일시정지) / `Ctrl+Alt+M`(BGM 음소거) / `Ctrl+Alt+Q`(종료)
 
 ---
 

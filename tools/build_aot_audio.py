@@ -405,7 +405,62 @@ def synth_sfx():
         buf[i] = boom + steam
     write_wav_mono(os.path.join(OUT_DIR, "sfx_collapse.wav"), lowpass_1pole(buf, 3400))
 
-    print("Saved 7 SFX wav files to", OUT_DIR)
+    # 8. Titan Transformation Golden Lightning Strike (sky crack + massive thunder boom!)
+    n = int(1.25 * SR)
+    buf = [0.0] * n
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        # Sharp electric sky crackle at impact
+        crack = (1.0 if ((i // 7) % 2 == 0) else -1.0) * rng.uniform(0.4, 1.0) * math.exp(-t * 14.0) * 0.65
+        # Colossal descending thunder rumble
+        f = 30 + 140 * math.exp(-t * 11.0)
+        ph += f / SR
+        boom = math.sin(2 * math.pi * ph) * math.exp(-t * 3.2) * 0.92
+        roar = rng.uniform(-1, 1) * math.exp(-t * 2.8) * 0.62
+        buf[i] = crack + boom + roar
+    write_wav_mono(os.path.join(OUT_DIR, "sfx_transform.wav"), lowpass_1pole(buf, 3600))
+
+    # 9. Thunder Spear (뇌창) Rocket Launch Whoosh + Metallic Latch
+    n = int(0.48 * SR)
+    buf = [0.0] * n
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        f = 420 + 1850 * (t / 0.48)
+        ph += f / SR
+        whistle = math.sin(2 * math.pi * ph) * math.exp(-t * 6.5) * 0.32
+        rocket = rng.uniform(-1, 1) * min(1.0, t / 0.03) * math.exp(-t * 5.0) * 0.78
+        buf[i] = whistle + rocket
+    write_wav_mono(os.path.join(OUT_DIR, "sfx_spear.wav"), lowpass_1pole(highpass_1pole(buf, 300), 4600))
+
+    # 10. Thunder Spear Fiery Explosion
+    n = int(0.92 * SR)
+    buf = [0.0] * n
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        f = 28 + 105 * math.exp(-t * 15.0)
+        ph += f / SR
+        boom = math.sin(2 * math.pi * ph) * math.exp(-t * 4.2) * 0.95
+        fire = rng.uniform(-1, 1) * math.exp(-t * 3.6) * 0.76
+        buf[i] = boom + fire
+    write_wav_mono(os.path.join(OUT_DIR, "sfx_explosion.wav"), lowpass_1pole(buf, 2200))
+
+    # 11. Signal Flare (신호탄) Pop + Rising Whistle
+    n = int(0.46 * SR)
+    buf = [0.0] * n
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        pop = rng.uniform(-1, 1) * math.exp(-t * 42.0) * 0.85
+        f = 680 + 1150 * (t / 0.46)
+        ph += f / SR
+        whistle = math.sin(2 * math.pi * ph) * min(1.0, max(0.0, (t - 0.02) / 0.04)) * math.exp(-t * 5.2) * 0.42
+        buf[i] = pop + whistle
+    write_wav_mono(os.path.join(OUT_DIR, "sfx_flare.wav"), highpass_1pole(buf, 280))
+
+    print("Saved 11 AoT SFX wav files to", OUT_DIR)
 
 
 def main():

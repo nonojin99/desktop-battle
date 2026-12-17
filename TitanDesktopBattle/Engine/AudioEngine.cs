@@ -16,12 +16,16 @@ namespace TitanDesktopBattle.Engine
         Stomp,
         Roar,
         Collapse,
+        Transform,
+        Spear,
+        Explosion,
+        Flare,
     }
 
     /// <summary>
     /// BGM(루프) 및 전투 효과음(중첩 재생) 관리자.
     /// - BGM 우선순위: 트레이에서 선택한 사용자 파일 → 실행 파일 옆 bgm.(mp3/wav/m4a/wma) → 내장 기본 전투 BGM
-    /// - 설정(음소거·볼륨·사용자 BGM 경로)은 %LocalAppData%\TitanDesktopBattle\settings.json 에 자동 저장됩니다.
+    /// - 설정(음소거·볼륨·사용자 BGM 경로·전투 장면 모드)은 %LocalAppData%\TitanDesktopBattle\settings.json 에 자동 저장됩니다.
     /// </summary>
     public sealed class AudioEngine : IDisposable
     {
@@ -32,6 +36,7 @@ namespace TitanDesktopBattle.Engine
             public double BgmVolume { get; set; } = 0.45;
             public double SfxVolume { get; set; } = 0.55;
             public string? CustomBgmPath { get; set; }
+            public int Mode { get; set; } = 0; // TitanBattleMode.AutoCycle
         }
 
         private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
@@ -52,6 +57,9 @@ namespace TitanDesktopBattle.Engine
         public bool SfxMuted => _settings.SfxMuted;
         public double BgmVolume => _settings.BgmVolume;
         public string? CustomBgmPath => _settings.CustomBgmPath;
+        public TitanBattleMode SavedMode => Enum.IsDefined(typeof(TitanBattleMode), _settings.Mode)
+            ? (TitanBattleMode)_settings.Mode
+            : TitanBattleMode.AutoCycle;
 
         public AudioEngine()
         {
@@ -65,7 +73,7 @@ namespace TitanDesktopBattle.Engine
             _settingsPath = Path.Combine(appData, "settings.json");
             _settings = LoadSettings();
 
-            _sfxPool = new MediaPlayer[6];
+            _sfxPool = new MediaPlayer[8];
             for (int i = 0; i < _sfxPool.Length; i++)
                 _sfxPool[i] = new MediaPlayer();
 
@@ -73,6 +81,12 @@ namespace TitanDesktopBattle.Engine
 
             _bgm.MediaEnded += OnBgmEnded;
             _bgm.MediaFailed += OnBgmFailed;
+        }
+
+        public void SaveMode(TitanBattleMode mode)
+        {
+            _settings.Mode = (int)mode;
+            SaveSettings();
         }
 
         public void StartBgm()
@@ -228,6 +242,10 @@ namespace TitanDesktopBattle.Engine
             RegisterSfx(SfxKind.Stomp, "sfx_stomp.wav");
             RegisterSfx(SfxKind.Roar, "sfx_roar.wav");
             RegisterSfx(SfxKind.Collapse, "sfx_collapse.wav");
+            RegisterSfx(SfxKind.Transform, "sfx_transform.wav");
+            RegisterSfx(SfxKind.Spear, "sfx_spear.wav");
+            RegisterSfx(SfxKind.Explosion, "sfx_explosion.wav");
+            RegisterSfx(SfxKind.Flare, "sfx_flare.wav");
         }
 
         private void RegisterSfx(SfxKind kind, string fileName)

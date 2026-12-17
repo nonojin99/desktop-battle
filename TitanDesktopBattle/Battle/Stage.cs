@@ -10,16 +10,16 @@ using TitanDesktopBattle.Engine;
 namespace TitanDesktopBattle.Battle
 {
     /// <summary>
-    /// 캔버스, 스프라이트, 열린 창 와이어 앵커, VFX(증기·참격·스파크·잔상·가스 궤적) 및 히트스톱을 관리하는 전투 무대.
+    /// 캔버스, 스프라이트, 열린 창 와이어 앵커, VFX(증기·참격·스파크·잔상·가스 궤적·황금 변신 번개·폭발·신호탄 연기) 및 히트스톱을 관리하는 전투 무대.
     /// </summary>
     public sealed class Stage
     {
-        public const int ZTitan = 10, ZAfterimage = 15, ZGasTrail = 17, ZWire = 19, ZScout = 22, ZEffect = 30, ZSlash = 34;
+        public const int ZTitan = 10, ZAfterimage = 15, ZGasTrail = 17, ZWire = 19, ZScout = 22, ZEffect = 30, ZSlash = 34, ZBanner = 50;
 
         private static readonly Brush GasBrush = Frozen(new SolidColorBrush(Color.FromArgb(195, 240, 247, 255)));
 
         private readonly List<SpriteEffect> _effects = new();
-        private readonly List<FadingElement> _fades = new();
+        private readonly List<AnimElement> _anims = new();
         private readonly Func<IReadOnlyList<Point>>? _windowAnchorProvider;
         private readonly AudioEngine? _audio;
         private IReadOnlyList<Point> _cachedWindowAnchors = Array.Empty<Point>();
@@ -65,7 +65,7 @@ namespace TitanDesktopBattle.Battle
         public void Clear()
         {
             _effects.Clear();
-            _fades.Clear();
+            _anims.Clear();
             HitstopTimer = 0;
             Canvas.Children.Clear();
             RefreshWindowAnchors();
@@ -97,19 +97,17 @@ namespace TitanDesktopBattle.Battle
         /// 1순위: 현재 바탕화면에 열려 있는 창들의 상단 모서리/가장자리
         /// 2순위: 모니터 좌/우 상단 모서리 및 상단 테두리
         /// </summary>
-        public Point PickWireAnchor(Point scoutPos, Point titanNape, int preferredSide)
+        public Point PickWireAnchor(Point scoutPos, Point targetPoint, int preferredSide)
         {
-            // 선호 방향: -1이면 거인 왼쪽 상공, +1이면 거인 오른쪽 상공
-            double idealX = Math.Clamp(titanNape.X + preferredSide * 190, 60, Width - 60);
-            double idealY = Math.Clamp(titanNape.Y - 190, 22, Height * 0.45);
+            double idealX = Math.Clamp(targetPoint.X + preferredSide * 190, 60, Width - 60);
+            double idealY = Math.Clamp(targetPoint.Y - 190, 22, Height * 0.45);
 
             Point? best = null;
             double bestScore = double.MaxValue;
 
             foreach (var p in _cachedWindowAnchors)
             {
-                // 병사보다 충분히 높은 곳에만 와이어 고정
-                if (p.Y > scoutPos.Y - 140 || p.Y > Height * 0.62) continue;
+                if (p.Y > scoutPos.Y - 120 || p.Y > Height * 0.62) continue;
                 double dx = p.X - idealX;
                 double dy = p.Y - idealY;
                 double dist = Math.Sqrt(dx * dx + dy * dy);
@@ -122,10 +120,9 @@ namespace TitanDesktopBattle.Battle
 
             if (best.HasValue) return best.Value;
 
-            // 열린 창이 적절한 위치에 없으면 모니터 상단 모서리/천장 테두리에 와이어를 꽂음
             double edgeX = preferredSide < 0
-                ? Math.Clamp(titanNape.X - 240 + Rng.Next(-50, 51), 24, Width * 0.55)
-                : Math.Clamp(titanNape.X + 240 + Rng.Next(-50, 51), Width * 0.45, Width - 24);
+                ? Math.Clamp(targetPoint.X - 240 + Rng.Next(-50, 51), 24, Width * 0.55)
+                : Math.Clamp(targetPoint.X + 240 + Rng.Next(-50, 51), Width * 0.45, Width - 24);
             double edgeY = Rng.NextDouble() < 0.45 ? 8 : Math.Clamp(idealY + Rng.Next(-40, 30), 12, Height * 0.25);
             return new Point(edgeX, edgeY);
         }
@@ -148,14 +145,46 @@ namespace TitanDesktopBattle.Battle
                 }
             }
 
-            for (int i = _fades.Count - 1; i >= 0; i--)
+            for (int i = _anims.Count - 1; i >= 0; i--)
             {
-                if (!_fades[i].Update(dt))
+                if (!_anims[i].Update(dt))
                 {
-                    Remove(_fades[i].Element);
-                    _fades.RemoveAt(i);
+                    Remove(_anims[i].Element);
+                    _anims.RemoveAt(i);
                 }
             }
+        }
+
+        /// <summary>장면 시작 시 상단 중앙에 잠깐 떴다 사라지는 타이틀 배너.</summary>
+        public void ShowSceneBanner(string title, Color accentColor)
+        {
+            var border = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(188, 18, 22, 20)),
+                BorderBrush = new SolidColorBrush(accentColor),
+                BorderThickness = new Thickness(1.8),
+                CornerRadius = new CornerRadius(14),
+                Padding = new Thickness(20, 7, 20, 7),
+                IsHitTestVisible = false,
+                Child = new TextBlock
+                {
+                    Text = title,
+                    Foreground = Brushes.White,
+                    FontSize = 15,
+                    FontWeight = FontWeights.Bold,
+                    FontFamily = new FontFamily("Malgun Gothic, Segoe UI"),
+                },
+            };
+            border.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(border, (Width - border.DesiredSize.Width) * 0.5);
+            Canvas.SetTop(border, 22);
+            Add(border, ZBanner);
+
+            _anims.Add(new AnimElement(border, 2.8, (el, u) =>
+            {
+                double op = u < 0.14 ? u / 0.14 : (u > 0.72 ? (1 - u) / 0.28 : 1.0);
+                el.Opacity = Math.Clamp(op, 0, 1);
+            }));
         }
 
         public SpriteEffect Spawn(SpriteSheet sheet, string anim, Point at, double scale = 1, double life = 0, int z = ZEffect)
@@ -175,10 +204,10 @@ namespace TitanDesktopBattle.Battle
         {
             for (int i = 0; i < count; i++)
             {
-                var p = new Point(at.X + Rng.Next(-14, 15), at.Y + Rng.Next(-14, 15));
+                var p = new Point(at.X + Rng.Next(-16, 17), at.Y + Rng.Next(-16, 17));
                 var fx = Spawn(Sprites.Spark, "spark", p, scale * (0.65 + Rng.NextDouble() * 0.55), z: ZSlash);
-                fx.Vx = Rng.Next(-90, 91);
-                fx.Vy = Rng.Next(-95, 55);
+                fx.Vx = Rng.Next(-95, 96);
+                fx.Vy = Rng.Next(-100, 55);
                 fx.Actor.Rotation = Rng.Next(0, 360);
             }
         }
@@ -207,6 +236,140 @@ namespace TitanDesktopBattle.Battle
             fx.Actor.Sync();
         }
 
+        /// <summary>진격의 거인 시그니처: 하늘에서 작업표시줄까지 내리꽂히는 황금빛 거인 변신 번개 기둥!</summary>
+        public void SpawnTransformLightning(Point groundTarget)
+        {
+            // 외곽 주황-황금 굵은 번개 기둥 + 중심 순백 번개 + 보조 가지 번개 3줄
+            Point skyTop = new(groundTarget.X + Rng.Next(-45, 46), 0);
+            SpawnLightning(skyTop, groundTarget, Color.FromArgb(205, 255, 168, 28), 26.0, 0.52);
+            SpawnLightning(skyTop, groundTarget, Color.FromRgb(255, 245, 155), 11.0, 0.44);
+            SpawnLightning(skyTop, groundTarget, Colors.White, 4.5, 0.36);
+
+            for (int i = 0; i < 4; i++)
+            {
+                double startY = Rng.Next((int)(Height * 0.12), (int)(Height * 0.55));
+                Point branchStart = new(groundTarget.X + Rng.Next(-30, 31), startY);
+                Point branchEnd = new(groundTarget.X + Rng.Next(-220, 221), Math.Min(GroundY, startY + Rng.Next(120, 320)));
+                SpawnLightning(branchStart, branchEnd, Color.FromRgb(255, 224, 92), 3.2, 0.32);
+            }
+
+            Point blastCenter = new(groundTarget.X, groundTarget.Y - 120);
+            SpawnFlashOrb(blastCenter, Color.FromRgb(255, 232, 118), 290, 0.52);
+            SpawnShockwave(blastCenter, Color.FromRgb(255, 185, 42), 420, 0.62, 10);
+            SpawnShockwave(blastCenter, Colors.White, 300, 0.44, 6);
+
+            for (int i = 0; i < 10; i++)
+            {
+                double ox = Rng.Next(-130, 131);
+                SteamPuff(new Point(groundTarget.X + ox, groundTarget.Y - Rng.Next(20, 140)),
+                    1.05 + Rng.NextDouble() * 0.7, ox * 1.15, -35 - Rng.Next(55));
+            }
+        }
+
+        public void SpawnLightning(Point from, Point to, Color color, double thickness = 3.0, double duration = 0.22)
+        {
+            var pts = new PointCollection { from };
+            int segs = 9;
+            Vector d = to - from;
+            Vector perp = new(-d.Y, d.X);
+            if (perp.Length > 0.1) perp.Normalize();
+
+            for (int i = 1; i < segs; i++)
+            {
+                double t = (double)i / segs;
+                double jitter = (Rng.NextDouble() - 0.5) * 68;
+                pts.Add(new Point(from.X + d.X * t + perp.X * jitter, from.Y + d.Y * t + perp.Y * jitter));
+            }
+            pts.Add(to);
+
+            var poly = new Polyline
+            {
+                Points = pts,
+                Stroke = Frozen(new SolidColorBrush(color)),
+                StrokeThickness = thickness,
+                StrokeLineJoin = PenLineJoin.Bevel,
+                IsHitTestVisible = false,
+            };
+            Add(poly, ZSlash + 2);
+            _anims.Add(new AnimElement(poly, duration, (el, u) => el.Opacity = Math.Clamp(1 - u * u, 0, 1)));
+        }
+
+        public void SpawnShockwave(Point center, Color color, double maxRadius = 200, double duration = 0.42, double thickness = 7.0)
+        {
+            var ell = new Ellipse
+            {
+                Stroke = Frozen(new SolidColorBrush(color)),
+                StrokeThickness = thickness,
+                Fill = Brushes.Transparent,
+                IsHitTestVisible = false,
+            };
+            Add(ell, ZSlash);
+            _anims.Add(new AnimElement(ell, duration, (el, u) =>
+            {
+                double eased = 1 - (1 - u) * (1 - u);
+                double r = 16 + (maxRadius - 16) * eased;
+                var e = (Ellipse)el;
+                e.Width = r * 2; e.Height = r * 2;
+                e.StrokeThickness = Math.Max(1.0, thickness * (1 - u));
+                Canvas.SetLeft(e, center.X - r); Canvas.SetTop(e, center.Y - r);
+                e.Opacity = Math.Clamp(1 - u, 0, 1);
+            }));
+        }
+
+        public void SpawnFlashOrb(Point center, Color color, double maxRadius = 150, double duration = 0.30)
+        {
+            var ell = new Ellipse
+            {
+                Fill = Frozen(new SolidColorBrush(color)),
+                IsHitTestVisible = false,
+            };
+            Add(ell, ZSlash + 1);
+            _anims.Add(new AnimElement(ell, duration, (el, u) =>
+            {
+                double r = maxRadius * (0.35 + 0.65 * Math.Sin(u * Math.PI * 0.85));
+                var e = (Ellipse)el;
+                e.Width = r * 2; e.Height = r * 2;
+                Canvas.SetLeft(e, center.X - r); Canvas.SetTop(e, center.Y - r);
+                e.Opacity = Math.Clamp(1 - u * u, 0, 1);
+            }));
+        }
+
+        /// <summary>뇌창(Thunder Spear) 폭발 이펙트 (화염구 + 충격파 + 스파크 + 증기).</summary>
+        public void SpawnFieryExplosion(Point at, double scale = 1.0)
+        {
+            SpawnFlashOrb(at, Color.FromArgb(220, 255, 118, 28), 145 * scale, 0.36);
+            SpawnFlashOrb(at, Color.FromArgb(240, 255, 242, 165), 92 * scale, 0.24);
+            SpawnShockwave(at, Color.FromRgb(255, 152, 42), 230 * scale, 0.45, 7.5);
+            Sparks(at, 7, 1.05 * scale);
+            for (int i = 0; i < 4; i++)
+            {
+                SteamPuff(new Point(at.X + Rng.Next(-28, 29), at.Y + Rng.Next(-24, 25)),
+                    (0.75 + Rng.NextDouble() * 0.45) * scale, Rng.Next(-75, 76), -45 - Rng.Next(50));
+            }
+        }
+
+        /// <summary>신호탄(녹/흑연) 및 뇌창 로켓 꼬리 연기 입자.</summary>
+        public void SpawnSmokeDot(Point at, Color color, double vx, double vy, double startSize, double duration = 0.85)
+        {
+            var ell = new Ellipse
+            {
+                Fill = Frozen(new SolidColorBrush(color)),
+                IsHitTestVisible = false,
+            };
+            Add(ell, ZGasTrail);
+            _anims.Add(new AnimElement(ell, duration, (el, u) =>
+            {
+                double x = at.X + vx * u * duration;
+                double y = at.Y + vy * u * duration;
+                double s = startSize * (1.0 + u * 2.2);
+                var e = (Ellipse)el;
+                e.Width = s; e.Height = s;
+                Canvas.SetLeft(e, x - s * 0.5);
+                Canvas.SetTop(e, y - s * 0.5);
+                e.Opacity = Math.Clamp(0.82 * (1 - u), 0, 1);
+            }));
+        }
+
         /// <summary>고속 입체기동·참격 시 남는 반투명 잔상(이미 Freeze된 현재 프레임 재사용, 할당 최소화).</summary>
         public void SpawnAfterimage(Actor source, double duration = 0.20, double startOpacity = 0.42)
         {
@@ -232,7 +395,7 @@ namespace TitanDesktopBattle.Battle
             Canvas.SetLeft(ghost, source.X - source.AnchorX * source.Width);
             Canvas.SetTop(ghost, source.Y - source.AnchorY * source.Height);
             Add(ghost, ZAfterimage);
-            _fades.Add(new FadingElement(ghost, duration, startOpacity));
+            _anims.Add(new AnimElement(ghost, duration, (el, u) => el.Opacity = startOpacity * Math.Clamp(1 - u, 0, 1)));
         }
 
         /// <summary>입체기동장치 가스 분사 흰색 벡터 궤적.</summary>
@@ -252,7 +415,7 @@ namespace TitanDesktopBattle.Battle
                 IsHitTestVisible = false,
             };
             Add(line, ZGasTrail);
-            _fades.Add(new FadingElement(line, duration, 0.72));
+            _anims.Add(new AnimElement(line, duration, (el, u) => el.Opacity = 0.72 * Math.Clamp(1 - u, 0, 1)));
         }
 
         private static Brush Frozen(Brush b) { b.Freeze(); return b; }
@@ -286,27 +449,27 @@ namespace TitanDesktopBattle.Battle
         }
     }
 
-    /// <summary>서서히 투명해지며 사라지는 벡터 궤적·잔상.</summary>
-    internal sealed class FadingElement
+    internal sealed class AnimElement
     {
         private double _age;
         private readonly double _duration;
-        private readonly double _startOpacity;
+        private readonly Action<UIElement, double> _apply;
 
         public UIElement Element { get; }
 
-        public FadingElement(UIElement element, double duration, double startOpacity)
+        public AnimElement(UIElement element, double duration, Action<UIElement, double> apply)
         {
             Element = element;
             _duration = Math.Max(0.02, duration);
-            _startOpacity = startOpacity;
+            _apply = apply;
+            _apply(element, 0);
         }
 
         public bool Update(double dt)
         {
             _age += dt;
-            double remain = Math.Clamp(1 - _age / _duration, 0, 1);
-            Element.Opacity = _startOpacity * remain;
+            double u = Math.Clamp(_age / _duration, 0, 1);
+            _apply(Element, u);
             return _age < _duration;
         }
     }
