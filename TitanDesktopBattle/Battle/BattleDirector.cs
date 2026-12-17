@@ -178,23 +178,23 @@ namespace TitanDesktopBattle.Battle
 
         private sealed class ThunderSpear
         {
-            public Line Shaft { get; }
-            public Ellipse Beacon { get; }
+            public Actor Body { get; }
+            public Line TriggerWire { get; }
+            public SpearScout Owner { get; }
             public Point Pos { get; set; }
             public Point TargetLocal { get; }
+            public double AngleDeg { get; set; }
             public bool Embedded { get; set; }
             public bool Detonated { get; set; }
             public double SmokeTimer { get; set; }
-            public double BlinkTimer { get; set; }
-            public ThunderSpear(Line shaft, Ellipse beacon, Point start, Point targetLocal)
+            public ThunderSpear(Actor body, Line triggerWire, SpearScout owner, Point start, Point targetLocal, double angleDeg)
             {
-                Shaft = shaft; Beacon = beacon; Pos = start; TargetLocal = targetLocal;
+                Body = body; TriggerWire = triggerWire; Owner = owner; Pos = start; TargetLocal = targetLocal; AngleDeg = angleDeg;
             }
         }
 
         private static readonly Brush WireBrush = Frozen(new SolidColorBrush(Color.FromArgb(215, 214, 224, 236)));
-        private static readonly Brush SpearBrush = Frozen(new SolidColorBrush(Color.FromRgb(188, 226, 245)));
-        private static readonly Brush BeaconBrush = Frozen(new SolidColorBrush(Color.FromRgb(255, 86, 38)));
+        private static readonly Brush TriggerWireBrush = Frozen(new SolidColorBrush(Color.FromArgb(175, 240, 216, 168)));
 
         private readonly Stage _s;
         private readonly List<SpearScout> _scouts = new();
@@ -290,7 +290,7 @@ namespace TitanDesktopBattle.Battle
                         int side = i == 2 ? 1 : -1;
                         sc.Anchor = _s.PickWireAnchor(before, _colossal.NapePoint, side);
                         sc.FirePos = new Point(
-                            Math.Clamp(_colossal.X + side * (195 + i * 22), 75, _s.Width - 75),
+                            Math.Clamp(_colossal.X + side * (205 + i * 24), 75, _s.Width - 75),
                             Math.Clamp(_colossal.NapePoint.Y - 45 - i * 24, 65, _s.Height * 0.56));
                         sc.Body.SetPivot(0.5, 0.5);
                         sc.Body.Play("zip");
@@ -330,7 +330,7 @@ namespace TitanDesktopBattle.Battle
                             sc.SpearFired = true;
                             sc.Body.FlipX = _colossal.X < sc.Body.X;
                             sc.Body.Play("slash", restart: true);
-                            LaunchThunderSpear(new Point(sc.Body.X, sc.Body.Y - 36), targetLocals[i]);
+                            LaunchThunderSpear(sc, new Point(sc.Body.X, sc.Body.Y - 36), targetLocals[i]);
                         }
                         if (u >= 1)
                         {
@@ -338,7 +338,7 @@ namespace TitanDesktopBattle.Battle
                             sc.Stage = 2;
                             sc.Body.Rotation = 0;
                             sc.Body.Play("fall");
-                            sc.Vx = (sc.Body.X < _colossal.X ? -1 : 1) * (175 + i * 24);
+                            sc.Vx = (sc.Body.X < _colossal.X ? -1 : 1) * (185 + i * 24);
                             sc.Vy = -210;
                         }
                     }
@@ -367,7 +367,7 @@ namespace TitanDesktopBattle.Battle
                     sc.Body.Sync();
                 }
 
-                // 뇌창 비행, 꽂힘 점멸, 일제 폭파!
+                // 뇌창 비행(로켓 화염 + 연기 궤적 + 기폭 와이어), 꽂힘 점멸, 일제 폭파!
                 for (int i = 0; i < _spears.Count; i++)
                 {
                     var sp = _spears[i];
@@ -383,51 +383,57 @@ namespace TitanDesktopBattle.Battle
                         {
                             sp.Pos = target;
                             sp.Embedded = true;
-                            _s.PlaySfx(SfxKind.Impact, 0.72);
-                            _s.Sparks(target, 4, 0.85);
+                            sp.Body.Play("embedded", restart: true);
+                            _s.PlaySfx(SfxKind.Impact, 0.78);
+                            _s.Sparks(target, 5, 0.90);
                         }
                         else
                         {
                             dir.Normalize();
+                            sp.AngleDeg = Math.Atan2(dir.Y, dir.X) * 180.0 / Math.PI;
                             Point next = new(sp.Pos.X + dir.X * speed * dt, sp.Pos.Y + dir.Y * speed * dt);
-                            sp.Shaft.X1 = next.X - dir.X * 32; sp.Shaft.Y1 = next.Y - dir.Y * 32;
-                            sp.Shaft.X2 = next.X; sp.Shaft.Y2 = next.Y;
                             sp.Pos = next;
 
                             sp.SmokeTimer += dt;
-                            if (sp.SmokeTimer >= 0.025)
+                            if (sp.SmokeTimer >= 0.022)
                             {
                                 sp.SmokeTimer = 0;
-                                _s.SpawnSmokeDot(new Point(sp.Shaft.X1, sp.Shaft.Y1), Color.FromRgb(255, 198, 92), -dir.X * 35, -dir.Y * 35 - 15, 7, 0.42);
+                                Point nozzle = new(next.X - dir.X * 48, next.Y - dir.Y * 48);
+                                _s.SpawnSmokeDot(nozzle, Color.FromArgb(225, 255, 212, 128), -dir.X * 55, -dir.Y * 55 - 12, 7.5, 0.36);
+                                _s.SpawnSmokeDot(nozzle, Color.FromArgb(170, 226, 232, 238), -dir.X * 32, -dir.Y * 32 - 20, 10.5, 0.62);
                             }
                         }
                     }
                     else
                     {
-                        // 거인 몸에 꽂혀서 움직임을 따라가며 경고등 점멸
-                        double dx = sp.Shaft.X2 - sp.Shaft.X1;
-                        double dy = sp.Shaft.Y2 - sp.Shaft.Y1;
-                        sp.Shaft.X2 = target.X; sp.Shaft.Y2 = target.Y;
-                        sp.Shaft.X1 = target.X - dx; sp.Shaft.Y1 = target.Y - dy;
                         sp.Pos = target;
-
-                        sp.BlinkTimer += dt;
-                        bool on = ((int)(sp.BlinkTimer * 14) % 2 == 0);
-                        sp.Beacon.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-                        Canvas.SetLeft(sp.Beacon, target.X - 6);
-                        Canvas.SetTop(sp.Beacon, target.Y - 6);
                     }
+
+                    // 뇌창 스프라이트 기준점 = 탄두 끝(0.95, 0.5) → 꽂힌 지점에 정확히 박힘
+                    sp.Body.X = sp.Pos.X;
+                    sp.Body.Y = sp.Pos.Y;
+                    sp.Body.Rotation = sp.AngleDeg;
+                    sp.Body.Update(dt);
+                    sp.Body.Sync();
+
+                    // 뇌창 후미에서 발사한 병사 쪽으로 연결된 기폭 와이어 (진격의 거인 원작 고증!)
+                    double rad = sp.AngleDeg * Math.PI / 180.0;
+                    Point tail = new(sp.Pos.X - Math.Cos(rad) * 52, sp.Pos.Y - Math.Sin(rad) * 52);
+                    sp.TriggerWire.X1 = tail.X;
+                    sp.TriggerWire.Y1 = tail.Y;
+                    sp.TriggerWire.X2 = sp.Owner.Body.X;
+                    sp.TriggerWire.Y2 = sp.Owner.Body.Y - 38;
                 }
 
-                // 3발 모두 꽂힌 뒤 0.22초 간격 일제 대폭발!
+                // 3발 모두 꽂힌 뒤 0.24초 간격 일제 대폭발!
                 if (_spears.Count == 3 && _spears.TrueForAll(s => s.Embedded || s.Detonated))
                 {
                     if (_t >= 6.8 + _detonatedCount * 0.24 && _detonatedCount < 3)
                     {
                         var sp = _spears[_detonatedCount++];
                         sp.Detonated = true;
-                        _s.Remove(sp.Shaft);
-                        _s.Remove(sp.Beacon);
+                        _s.Remove(sp.Body.View);
+                        _s.Remove(sp.TriggerWire);
 
                         bool isFinal = _detonatedCount == 3;
                         _s.PlaySfx(SfxKind.Explosion, isFinal ? 1.0 : 0.88);
@@ -450,23 +456,30 @@ namespace TitanDesktopBattle.Battle
             }
         }
 
-        private void LaunchThunderSpear(Point from, Point targetLocal)
+        private void LaunchThunderSpear(SpearScout owner, Point from, Point targetLocal)
         {
-            var shaft = new Line
+            Point target = _colossal!.ToScreen(targetLocal);
+            double angleDeg = Math.Atan2(target.Y - from.Y, target.X - from.X) * 180.0 / Math.PI;
+
+            // 128x48 뇌창 스프라이트, 기준점 = 탄두 끝(0.95, 0.50)
+            var body = _s.AddActor(_s.Sprites.ThunderSpear, 0.82, 0.95, 0.5, Stage.ZSlash);
+            body.X = from.X;
+            body.Y = from.Y;
+            body.Rotation = angleDeg;
+            body.Play("fly", restart: true);
+            body.Update(0);
+            body.Sync();
+
+            var wire = new Line
             {
-                X1 = from.X, Y1 = from.Y, X2 = from.X + 10, Y2 = from.Y,
-                Stroke = SpearBrush, StrokeThickness = 4.0,
-                StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Triangle,
+                Stroke = TriggerWireBrush,
+                StrokeThickness = 1.1,
+                StrokeDashArray = new DoubleCollection { 4, 2 },
                 IsHitTestVisible = false,
             };
-            var beacon = new Ellipse
-            {
-                Width = 12, Height = 12, Fill = BeaconBrush,
-                Visibility = Visibility.Collapsed, IsHitTestVisible = false,
-            };
-            _s.Add(shaft, Stage.ZSlash);
-            _s.Add(beacon, Stage.ZSlash + 1);
-            _spears.Add(new ThunderSpear(shaft, beacon, from, targetLocal));
+            _s.Add(wire, Stage.ZWire);
+
+            _spears.Add(new ThunderSpear(body, wire, owner, from, targetLocal, angleDeg));
             _s.PlaySfx(SfxKind.Spear, 0.90);
             _s.SteamPuff(from, 0.45, 0, -15);
         }

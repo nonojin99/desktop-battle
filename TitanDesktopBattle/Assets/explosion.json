@@ -1,0 +1,14 @@
+{
+  "name": "explosion",
+  "frameWidth": 160,
+  "frameHeight": 160,
+  "anims": [
+    {
+      "name": "boom",
+      "row": 0,
+      "frames": 6,
+      "fps": 14.0,
+      "loop": false
+    }
+  ]
+}

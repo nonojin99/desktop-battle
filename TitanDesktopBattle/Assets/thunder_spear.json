@@ -1,0 +1,21 @@
+{
+  "name": "thunder_spear",
+  "frameWidth": 128,
+  "frameHeight": 48,
+  "anims": [
+    {
+      "name": "fly",
+      "row": 0,
+      "frames": 4,
+      "fps": 18.0,
+      "loop": true
+    },
+    {
+      "name": "embedded",
+      "row": 1,
+      "frames": 4,
+      "fps": 12.0,
+      "loop": true
+    }
+  ]
+}

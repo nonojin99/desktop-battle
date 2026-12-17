@@ -382,72 +382,181 @@ namespace DragonBallBattle.Battle
         }
     }
 
-    /// <summary>화면을 가로지르는 양쪽 에너지파(에네르기파 vs 데스빔/솔라 에네르기파) 격돌 연출.</summary>
+    /// <summary>
+    /// 원작 애니메이션 스타일 다층 그라데이션 에네르기파 격돌 렌더러 (BlurEffect 없이 60fps 경량 구현):
+    /// - 상하 다단계 LinearGradientBrush 외곽 광채 + 플라즈마 본체 + 순백 코어
+    /// - 손 앞 원뿔 발사구 확산(Emitter Cone) + 빔을 따라 고속 전진하는 타원 충격파 링
+    /// - 빔을 휘감는 나선형 에너지 리본(Polyline) + RadialGradientBrush 발사구/충돌 구체 + 회전 성광(Starburst)
+    /// </summary>
     public sealed class BeamStruggle
     {
         private readonly DbzStage _stage;
-        private readonly Rectangle _leftOuter, _leftCore, _rightOuter, _rightCore;
-        private readonly Ellipse _leftCharge, _rightCharge, _clashOuter, _clashCore;
-        private double _phase;
+        private readonly Rectangle _leftHalo, _leftBody, _leftCore;
+        private readonly Rectangle _rightHalo, _rightBody, _rightCore;
+        private readonly Polygon _leftCone, _rightCone, _clashStar;
+        private readonly Polyline _leftSpiralA, _leftSpiralB, _rightSpiral;
+        private readonly Ellipse[] _leftRings = new Ellipse[5];
+        private readonly Ellipse[] _rightRings = new Ellipse[4];
+        private readonly Ellipse _leftCharge, _rightCharge, _clashBloom, _clashCore;
+        private readonly Color _leftColor, _rightColor;
+        private double _phase, _particleTimer;
 
         public BeamStruggle(DbzStage stage, Color leftOuter, Color leftCore, Color rightOuter, Color rightCore)
         {
             _stage = stage;
-            _leftOuter = MakeRect(Color.FromArgb(195, leftOuter.R, leftOuter.G, leftOuter.B));
-            _leftCore = MakeRect(leftCore);
-            _rightOuter = MakeRect(Color.FromArgb(195, rightOuter.R, rightOuter.G, rightOuter.B));
-            _rightCore = MakeRect(rightCore);
+            _leftColor = leftOuter;
+            _rightColor = rightOuter;
 
-            _leftCharge = MakeOrb(leftOuter);
-            _rightCharge = MakeOrb(rightOuter);
-            _clashOuter = MakeOrb(Color.FromArgb(210, 255, 242, 175));
-            _clashCore = MakeOrb(Colors.White);
+            _leftHalo = MakeGradRect(MakeBeamGradient(leftOuter, leftOuter, 0.55));
+            _leftBody = MakeGradRect(MakeBeamGradient(leftOuter, leftCore, 0.96));
+            _leftCore = MakeGradRect(MakeCoreGradient(leftCore));
 
-            stage.Add(_leftOuter, DbzStage.ZBeam);
-            stage.Add(_rightOuter, DbzStage.ZBeam);
+            _rightHalo = MakeGradRect(MakeBeamGradient(rightOuter, rightOuter, 0.55));
+            _rightBody = MakeGradRect(MakeBeamGradient(rightOuter, rightCore, 0.96));
+            _rightCore = MakeGradRect(MakeCoreGradient(rightCore));
+
+            _leftCone = MakeCone(leftOuter, leftCore, flip: false);
+            _rightCone = MakeCone(rightOuter, rightCore, flip: true);
+
+            _leftSpiralA = MakeSpiral(Color.FromArgb(225, 225, 250, 255), 3.4);
+            _leftSpiralB = MakeSpiral(Color.FromArgb(195, leftOuter.R, leftOuter.G, leftOuter.B), 2.4);
+            _rightSpiral = MakeSpiral(Color.FromArgb(215, 255, 232, 245), 3.0);
+
+            _leftCharge = MakeRadialOrb(leftCore, leftOuter);
+            _rightCharge = MakeRadialOrb(rightCore, rightOuter);
+            _clashBloom = MakeRadialOrb(Colors.White, Color.FromRgb(255, 222, 92));
+            _clashCore = MakeRadialOrb(Colors.White, Colors.White);
+
+            _clashStar = new Polygon
+            {
+                Fill = DbzStage.Frozen(new SolidColorBrush(Color.FromArgb(225, 255, 246, 180))),
+                Visibility = Visibility.Collapsed,
+                IsHitTestVisible = false,
+            };
+
+            stage.Add(_leftHalo, DbzStage.ZBeam - 1);
+            stage.Add(_rightHalo, DbzStage.ZBeam - 1);
+            stage.Add(_leftBody, DbzStage.ZBeam);
+            stage.Add(_rightBody, DbzStage.ZBeam);
             stage.Add(_leftCore, DbzStage.ZBeam + 1);
             stage.Add(_rightCore, DbzStage.ZBeam + 1);
+            stage.Add(_leftCone, DbzStage.ZBeam + 1);
+            stage.Add(_rightCone, DbzStage.ZBeam + 1);
+            stage.Add(_leftSpiralA, DbzStage.ZBeam + 2);
+            stage.Add(_leftSpiralB, DbzStage.ZBeam + 2);
+            stage.Add(_rightSpiral, DbzStage.ZBeam + 2);
+
+            for (int i = 0; i < _leftRings.Length; i++)
+            {
+                _leftRings[i] = MakeRing(Color.FromArgb(220, 215, 248, 255));
+                stage.Add(_leftRings[i], DbzStage.ZBeam + 3);
+            }
+            for (int i = 0; i < _rightRings.Length; i++)
+            {
+                _rightRings[i] = MakeRing(Color.FromArgb(210, rightOuter.R, rightOuter.G, rightOuter.B));
+                stage.Add(_rightRings[i], DbzStage.ZBeam + 3);
+            }
+
             stage.Add(_leftCharge, DbzStage.ZOrb);
             stage.Add(_rightCharge, DbzStage.ZOrb);
-            stage.Add(_clashOuter, DbzStage.ZOrb + 1);
-            stage.Add(_clashCore, DbzStage.ZOrb + 2);
+            stage.Add(_clashBloom, DbzStage.ZOrb + 1);
+            stage.Add(_clashStar, DbzStage.ZOrb + 2);
+            stage.Add(_clashCore, DbzStage.ZOrb + 3);
         }
 
         public void SetChargeOnly(Point leftHand, Point rightHand, double intensity, double dt)
         {
-            _phase += dt * 22.0;
+            _phase += dt * 24.0;
+            _particleTimer += dt;
             HideBeams();
-            double pulse = 1.0 + 0.14 * Math.Sin(_phase);
-            PlaceOrb(_leftCharge, leftHand, (14 + 30 * intensity) * pulse, true);
-            PlaceOrb(_rightCharge, rightHand, (14 + 30 * intensity) * pulse, true);
-            _clashOuter.Visibility = Visibility.Collapsed;
+
+            double pulse = 1.0 + 0.16 * Math.Sin(_phase);
+            double rad = (20 + 46 * intensity) * pulse;
+            PlaceOrb(_leftCharge, leftHand, rad, true);
+            PlaceOrb(_rightCharge, rightHand, rad * 0.95, true);
+
+            // 손으로 기가 빨려 들어오는 차지 스파크
+            if (_particleTimer >= 0.08)
+            {
+                _particleTimer = 0;
+                SpawnChargeRay(leftHand, _leftColor);
+                SpawnChargeRay(rightHand, _rightColor);
+            }
+
+            _clashBloom.Visibility = Visibility.Collapsed;
+            _clashStar.Visibility = Visibility.Collapsed;
             _clashCore.Visibility = Visibility.Collapsed;
         }
 
         public void SetStruggle(Point leftHand, Point rightHand, double clashX, double thicknessScale, double dt)
         {
-            _phase += dt * 28.0;
+            _phase += dt * 30.0;
+            _particleTimer += dt;
+
             double y = (leftHand.Y + rightHand.Y) * 0.5;
-            double jitter = Math.Sin(_phase) * 5.0;
-            double thick = (46 + jitter) * thicknessScale;
-            double coreThick = thick * 0.50;
+            double wobble = Math.Sin(_phase) * 4.5;
+            double bodyH = (56 + wobble) * thicknessScale;
+            double haloH = bodyH * 1.95;
+            double coreH = bodyH * 0.44;
 
+            // Left Beam (에네르기파)
             double lx = Math.Min(leftHand.X, clashX);
-            double lw = Math.Max(4, clashX - lx);
-            PlaceBeam(_leftOuter, lx, y, lw, thick);
-            PlaceBeam(_leftCore, lx, y, lw, coreThick);
+            double lw = Math.Max(6, clashX - lx);
+            PlaceBeam(_leftHalo, lx, y, lw, haloH);
+            PlaceBeam(_leftBody, lx, y, lw, bodyH);
+            PlaceBeam(_leftCore, lx, y, lw, coreH);
+            PlaceCone(_leftCone, leftHand.X, y, Math.Min(110, lw * 0.45), bodyH * 0.34, bodyH * 0.92, 1);
 
+            // Right Beam (데스빔 / 솔라 에네르기파)
             double rx = Math.Min(clashX, rightHand.X);
-            double rw = Math.Max(4, rightHand.X - rx);
-            PlaceBeam(_rightOuter, rx, y, rw, thick * 0.94);
-            PlaceBeam(_rightCore, rx, y, rw, coreThick * 0.92);
+            double rw = Math.Max(6, rightHand.X - rx);
+            bool rightVisible = rw > 12;
+            if (rightVisible)
+            {
+                PlaceBeam(_rightHalo, rx, y, rw, haloH * 0.92);
+                PlaceBeam(_rightBody, rx, y, rw, bodyH * 0.92);
+                PlaceBeam(_rightCore, rx, y, rw, coreH * 0.90);
+                PlaceCone(_rightCone, rightHand.X, y, Math.Min(100, rw * 0.45), bodyH * 0.32, bodyH * 0.85, -1);
+            }
+            else
+            {
+                _rightHalo.Visibility = Visibility.Collapsed;
+                _rightBody.Visibility = Visibility.Collapsed;
+                _rightCore.Visibility = Visibility.Collapsed;
+                _rightCone.Visibility = Visibility.Collapsed;
+            }
 
-            PlaceOrb(_leftCharge, new Point(leftHand.X, y), thick * 0.72, true);
-            PlaceOrb(_rightCharge, new Point(rightHand.X, y), thick * 0.68, rw > 12);
+            // 나선형 에너지 리본
+            UpdateSpiral(_leftSpiralA, lx, clashX, y, bodyH * 0.46, _phase * 0.55, 0.036, 1);
+            UpdateSpiral(_leftSpiralB, lx, clashX, y, bodyH * 0.38, _phase * 0.55 + Math.PI, 0.036, 1);
+            if (rightVisible)
+                UpdateSpiral(_rightSpiral, clashX, rightHand.X, y, bodyH * 0.42, -_phase * 0.55, 0.038, -1);
+            else
+                _rightSpiral.Visibility = Visibility.Collapsed;
 
-            double orbR = (42 + 9 * Math.Sin(_phase * 1.4)) * thicknessScale;
-            PlaceOrb(_clashOuter, new Point(clashX, y), orbR, true);
-            PlaceOrb(_clashCore, new Point(clashX, y), orbR * 0.58, true);
+            // 빔을 따라 고속 전진하는 타원형 충격파 링
+            UpdateTravelingRings(_leftRings, lx + 12, clashX - 10, y, bodyH * 0.96, _phase * 0.042, forward: true);
+            if (rightVisible)
+                UpdateTravelingRings(_rightRings, rightHand.X - 12, clashX + 10, y, bodyH * 0.88, _phase * 0.042, forward: false);
+            else
+                foreach (var r in _rightRings) r.Visibility = Visibility.Collapsed;
+
+            // 발사구 & 충돌 성광(Starburst) 구체
+            PlaceOrb(_leftCharge, new Point(leftHand.X, y), bodyH * 0.98, true);
+            PlaceOrb(_rightCharge, new Point(rightHand.X, y), bodyH * 0.90, rightVisible);
+
+            double orbR = (68 + 12 * Math.Sin(_phase * 1.3)) * thicknessScale;
+            PlaceOrb(_clashBloom, new Point(clashX, y), orbR * 1.45, true);
+            PlaceOrb(_clashCore, new Point(clashX, y), orbR * 0.62, true);
+            UpdateClashStar(_clashStar, clashX, y, orbR * 1.25, _phase * 0.14);
+
+            // 발밑 역풍 에너지 파편
+            if (_particleTimer >= 0.065)
+            {
+                _particleTimer = 0;
+                SpawnGroundWind(leftHand.X - 35, _stage.GroundY - 12, -1, _leftColor);
+                if (rightVisible) SpawnGroundWind(rightHand.X + 35, _stage.GroundY - 12, 1, _rightColor);
+            }
         }
 
         public void HideAll()
@@ -455,33 +564,186 @@ namespace DragonBallBattle.Battle
             HideBeams();
             _leftCharge.Visibility = Visibility.Collapsed;
             _rightCharge.Visibility = Visibility.Collapsed;
-            _clashOuter.Visibility = Visibility.Collapsed;
+            _clashBloom.Visibility = Visibility.Collapsed;
+            _clashStar.Visibility = Visibility.Collapsed;
             _clashCore.Visibility = Visibility.Collapsed;
         }
 
         private void HideBeams()
         {
-            _leftOuter.Visibility = Visibility.Collapsed;
+            _leftHalo.Visibility = Visibility.Collapsed;
+            _leftBody.Visibility = Visibility.Collapsed;
             _leftCore.Visibility = Visibility.Collapsed;
-            _rightOuter.Visibility = Visibility.Collapsed;
+            _rightHalo.Visibility = Visibility.Collapsed;
+            _rightBody.Visibility = Visibility.Collapsed;
             _rightCore.Visibility = Visibility.Collapsed;
+            _leftCone.Visibility = Visibility.Collapsed;
+            _rightCone.Visibility = Visibility.Collapsed;
+            _leftSpiralA.Visibility = Visibility.Collapsed;
+            _leftSpiralB.Visibility = Visibility.Collapsed;
+            _rightSpiral.Visibility = Visibility.Collapsed;
+            foreach (var r in _leftRings) r.Visibility = Visibility.Collapsed;
+            foreach (var r in _rightRings) r.Visibility = Visibility.Collapsed;
         }
 
-        private static Rectangle MakeRect(Color c) => new()
+        private void SpawnChargeRay(Point hand, Color color)
         {
-            Fill = DbzStage.Frozen(new SolidColorBrush(c)),
-            RadiusX = 16,
-            RadiusY = 16,
+            double ang = _stage.Rng.NextDouble() * Math.PI * 2;
+            double dist = 68 + _stage.Rng.Next(65);
+            Point outer = new(hand.X + Math.Cos(ang) * dist, hand.Y + Math.Sin(ang) * dist);
+            _stage.SpawnLightning(outer, hand, Color.FromArgb(200, color.R, color.G, color.B), 1.8, 0.11);
+        }
+
+        private void SpawnGroundWind(double x, double groundY, int dir, Color color)
+        {
+            Point a = new(x, groundY - _stage.Rng.Next(4, 28));
+            Point b = new(x + dir * (48 + _stage.Rng.Next(65)), a.Y - _stage.Rng.Next(6, 26));
+            _stage.SpawnLightning(a, b, Color.FromArgb(165, color.R, color.G, color.B), 2.0, 0.14);
+        }
+
+        private static void UpdateSpiral(Polyline poly, double x0, double x1, double cy, double amp, double ph, double freq, int dir)
+        {
+            double len = Math.Abs(x1 - x0);
+            if (len < 24) { poly.Visibility = Visibility.Collapsed; return; }
+            int steps = Math.Clamp((int)(len / 18), 8, 42);
+            var pts = new PointCollection(steps + 1);
+            for (int i = 0; i <= steps; i++)
+            {
+                double u = (double)i / steps;
+                double x = x0 + (x1 - x0) * u;
+                double envelope = Math.Sin(u * Math.PI);
+                double y = cy + Math.Sin(x * freq - dir * ph) * amp * (0.45 + 0.55 * envelope);
+                pts.Add(new Point(x, y));
+            }
+            poly.Points = pts;
+            poly.Visibility = Visibility.Visible;
+        }
+
+        private static void UpdateTravelingRings(Ellipse[] rings, double startX, double endX, double cy, double height, double scroll, bool forward)
+        {
+            double span = Math.Abs(endX - startX);
+            if (span < 36)
+            {
+                foreach (var r in rings) r.Visibility = Visibility.Collapsed;
+                return;
+            }
+            for (int i = 0; i < rings.Length; i++)
+            {
+                double u = (scroll + (double)i / rings.Length) % 1.0;
+                double x = startX + (endX - startX) * u;
+                double h = height * (0.68 + 0.52 * Math.Sin(u * Math.PI));
+                double w = Math.Max(10, h * 0.24);
+                var r = rings[i];
+                r.Width = w; r.Height = h;
+                Canvas.SetLeft(r, x - w * 0.5);
+                Canvas.SetTop(r, cy - h * 0.5);
+                r.Opacity = Math.Clamp(Math.Sin(u * Math.PI) * 1.25, 0, 0.92);
+                r.Visibility = Visibility.Visible;
+            }
+        }
+
+        private static void UpdateClashStar(Polygon star, double cx, double cy, double rad, double rot)
+        {
+            var pts = new PointCollection(20);
+            for (int i = 0; i < 20; i++)
+            {
+                double ang = rot + i * Math.PI * 2 / 20;
+                double r = (i % 2 == 0) ? rad * (0.9 + 0.25 * Math.Sin(rot * 3 + i)) : rad * 0.36;
+                pts.Add(new Point(cx + Math.Cos(ang) * r, cy + Math.Sin(ang) * r));
+            }
+            star.Points = pts;
+            star.Visibility = Visibility.Visible;
+        }
+
+        private static void PlaceCone(Polygon cone, double x, double cy, double len, double halfNear, double halfFar, int dir)
+        {
+            cone.Points = new PointCollection
+            {
+                new(x, cy - halfNear),
+                new(x + dir * len, cy - halfFar),
+                new(x + dir * len, cy + halfFar),
+                new(x, cy + halfNear),
+            };
+            cone.Visibility = Visibility.Visible;
+        }
+
+        private static LinearGradientBrush MakeBeamGradient(Color edge, Color mid, double alphaScale)
+        {
+            byte aEdge = (byte)Math.Clamp(alphaScale * 175, 0, 255);
+            byte aMid = (byte)Math.Clamp(alphaScale * 255, 0, 255);
+            var b = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(0, edge.R, edge.G, edge.B), 0.0));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(aEdge, edge.R, edge.G, edge.B), 0.22));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(aMid, mid.R, mid.G, mid.B), 0.50));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(aEdge, edge.R, edge.G, edge.B), 0.78));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(0, edge.R, edge.G, edge.B), 1.0));
+            b.Freeze();
+            return b;
+        }
+
+        private static LinearGradientBrush MakeCoreGradient(Color core)
+        {
+            var b = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(0, core.R, core.G, core.B), 0.0));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(245, 255, 255, 255), 0.35));
+            b.GradientStops.Add(new GradientStop(Colors.White, 0.50));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(245, 255, 255, 255), 0.65));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(0, core.R, core.G, core.B), 1.0));
+            b.Freeze();
+            return b;
+        }
+
+        private static Polygon MakeCone(Color outer, Color core, bool flip)
+        {
+            var b = new LinearGradientBrush
+            {
+                StartPoint = new Point(flip ? 1 : 0, 0.5),
+                EndPoint = new Point(flip ? 0 : 1, 0.5),
+            };
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(235, core.R, core.G, core.B), 0.0));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(140, outer.R, outer.G, outer.B), 0.55));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(0, outer.R, outer.G, outer.B), 1.0));
+            b.Freeze();
+            return new Polygon { Fill = b, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+        }
+
+        private static Rectangle MakeGradRect(Brush fill) => new()
+        {
+            Fill = fill,
+            RadiusX = 12,
+            RadiusY = 12,
             Visibility = Visibility.Collapsed,
             IsHitTestVisible = false,
         };
 
-        private static Ellipse MakeOrb(Color c) => new()
+        private static Polyline MakeSpiral(Color c, double thick) => new()
         {
-            Fill = DbzStage.Frozen(new SolidColorBrush(c)),
+            Stroke = DbzStage.Frozen(new SolidColorBrush(c)),
+            StrokeThickness = thick,
+            StrokeLineJoin = PenLineJoin.Round,
             Visibility = Visibility.Collapsed,
             IsHitTestVisible = false,
         };
+
+        private static Ellipse MakeRing(Color c) => new()
+        {
+            Stroke = DbzStage.Frozen(new SolidColorBrush(c)),
+            StrokeThickness = 3.2,
+            Fill = Brushes.Transparent,
+            Visibility = Visibility.Collapsed,
+            IsHitTestVisible = false,
+        };
+
+        private static Ellipse MakeRadialOrb(Color inner, Color outer)
+        {
+            var b = new RadialGradientBrush();
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(255, 255, 255, 255), 0.0));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(235, inner.R, inner.G, inner.B), 0.35));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(150, outer.R, outer.G, outer.B), 0.68));
+            b.GradientStops.Add(new GradientStop(Color.FromArgb(0, outer.R, outer.G, outer.B), 1.0));
+            b.Freeze();
+            return new Ellipse { Fill = b, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+        }
 
         private static void PlaceBeam(Rectangle r, double x, double cy, double w, double h)
         {

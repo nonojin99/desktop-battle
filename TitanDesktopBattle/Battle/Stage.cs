@@ -334,17 +334,20 @@ namespace TitanDesktopBattle.Battle
             }));
         }
 
-        /// <summary>뇌창(Thunder Spear) 폭발 이펙트 (화염구 + 충격파 + 스파크 + 증기).</summary>
+        /// <summary>뇌창(Thunder Spear) 폭발 이펙트 (셀 애니메이션 화염구 + 충격파 + 스파크 + 증기).</summary>
         public void SpawnFieryExplosion(Point at, double scale = 1.0)
         {
-            SpawnFlashOrb(at, Color.FromArgb(220, 255, 118, 28), 145 * scale, 0.36);
-            SpawnFlashOrb(at, Color.FromArgb(240, 255, 242, 165), 92 * scale, 0.24);
-            SpawnShockwave(at, Color.FromRgb(255, 152, 42), 230 * scale, 0.45, 7.5);
-            Sparks(at, 7, 1.05 * scale);
+            var boom = Spawn(Sprites.Explosion, "boom", at, 1.35 * scale, z: ZSlash + 1);
+            boom.Actor.Rotation = Rng.Next(0, 360);
+            boom.Actor.Sync();
+
+            SpawnFlashOrb(at, Color.FromArgb(225, 255, 236, 150), 96 * scale, 0.22);
+            SpawnShockwave(at, Color.FromRgb(255, 152, 42), 235 * scale, 0.45, 7.5);
+            Sparks(at, 8, 1.05 * scale);
             for (int i = 0; i < 4; i++)
             {
-                SteamPuff(new Point(at.X + Rng.Next(-28, 29), at.Y + Rng.Next(-24, 25)),
-                    (0.75 + Rng.NextDouble() * 0.45) * scale, Rng.Next(-75, 76), -45 - Rng.Next(50));
+                SteamPuff(new Point(at.X + Rng.Next(-32, 33), at.Y + Rng.Next(-26, 27)),
+                    (0.80 + Rng.NextDouble() * 0.45) * scale, Rng.Next(-82, 83), -48 - Rng.Next(52));
             }
         }
 

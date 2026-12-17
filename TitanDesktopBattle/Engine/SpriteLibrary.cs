@@ -28,6 +28,8 @@ namespace TitanDesktopBattle.Engine
         public SpriteSheet Steam { get; private init; } = null!;
         public SpriteSheet Slash { get; private init; } = null!;
         public SpriteSheet Spark { get; private init; } = null!;
+        public SpriteSheet ThunderSpear { get; private init; } = null!;
+        public SpriteSheet Explosion { get; private init; } = null!;
 
         public SpriteSheet GetScout(int index) => (index % 3) switch
         {
@@ -45,6 +47,8 @@ namespace TitanDesktopBattle.Engine
             Steam = LoadSheet(SpriteDefs.Steam, assetsDir),
             Slash = LoadSheet(SpriteDefs.Slash, assetsDir),
             Spark = LoadSheet(SpriteDefs.Spark, assetsDir),
+            ThunderSpear = LoadSheet(SpriteDefs.ThunderSpear, assetsDir),
+            Explosion = LoadSheet(SpriteDefs.Explosion, assetsDir),
         };
 
         private static SpriteSheet LoadSheet(SheetDef fallback, string dir)

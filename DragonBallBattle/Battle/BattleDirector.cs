@@ -351,7 +351,7 @@ namespace DragonBallBattle.Battle
     {
         private readonly DbzStage _s;
         private readonly Actor _gohan, _gokuSpirit, _cell;
-        private readonly AuraVisual _gohanAura, _cellAura;
+        private readonly AuraVisual _gohanAura, _spiritAura, _cellAura;
         private readonly BeamStruggle _beam;
         private readonly Point[] _clashPoints;
 
@@ -376,6 +376,7 @@ namespace DragonBallBattle.Battle
             _cell.X = stage.Width * 0.78; _cell.Y = gy; _cell.Play("idle");
 
             _gohanAura = stage.CreateAura(Color.FromRgb(255, 218, 42), Color.FromRgb(195, 245, 255));
+            _spiritAura = stage.CreateAura(Color.FromRgb(74, 214, 255), Color.FromRgb(235, 252, 255));
             _cellAura = stage.CreateAura(Color.FromRgb(64, 224, 118), Color.FromRgb(210, 255, 225));
             _beam = stage.CreateBeamStruggle(
                 Color.FromRgb(36, 174, 255), Color.FromRgb(240, 252, 255),
@@ -452,12 +453,14 @@ namespace DragonBallBattle.Battle
                     _gokuSpirit.Visible = true;
                     _gokuSpirit.X = _gohan.X - 46;
                     _gokuSpirit.Y = gy - 14;
+                    _spiritAura.Visible = true;
                     _s.PlaySfx(SfxKind.Aura, 0.95);
                     _s.SpawnShockwave(new Point(_gokuSpirit.X, gy - 78), Color.FromRgb(150, 235, 255), 190, 0.42, 5);
                 }
                 if (_spiritShown)
                 {
-                    _gokuSpirit.Opacity = Math.Min(0.56, (_t - 5.9) / 0.8 * 0.56);
+                    _gokuSpirit.Opacity = Math.Min(0.62, (_t - 5.9) / 0.8 * 0.62);
+                    _spiritAura.Update(new Point(_gokuSpirit.X, gy - 76), dt, 1.15);
                 }
 
                 Point lh = new(_gohan.X + 54, gy - 74);
@@ -470,6 +473,8 @@ namespace DragonBallBattle.Battle
                 Point lh = new(_gohan.X + 54, gy - 74);
                 Point rh = new(_cell.X - 64, gy - 74);
                 _gohanAura.Update(new Point(_gohan.X, gy - 64), dt, 1.32);
+                _spiritAura.Visible = !_cellGone;
+                _spiritAura.Update(new Point(_gokuSpirit.X, gy - 76), dt, _pushSfx ? 1.42 : 1.15);
                 _cellAura.Visible = !_cellGone;
                 _cellAura.Update(new Point(_cell.X, gy - 72), dt, 1.22);
 
@@ -538,6 +543,7 @@ namespace DragonBallBattle.Battle
             else
             {
                 _gohan.Play("idle");
+                _spiritAura.Visible = false;
                 double u = (_t - 14.8) / 2.8;
                 _gokuSpirit.Opacity = Math.Max(0, 0.65 * (1 - u * 1.3));
                 _gokuSpirit.Y -= dt * 16;

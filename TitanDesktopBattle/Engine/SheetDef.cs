@@ -86,6 +86,22 @@ namespace TitanDesktopBattle.Engine
             Anims = { new AnimDef("spark", 0, 5, 18.0, false) }
         };
 
-        public static SheetDef[] All => new[] { Titan, ScoutEren, ScoutMikasa, ScoutLevi, Steam, Slash, Spark };
+        public static SheetDef ThunderSpear => new()
+        {
+            Name = "thunder_spear", FrameWidth = 128, FrameHeight = 48,
+            Anims =
+            {
+                new AnimDef("fly", 0, 4, 18.0, true),
+                new AnimDef("embedded", 1, 4, 12.0, true),
+            }
+        };
+
+        public static SheetDef Explosion => new()
+        {
+            Name = "explosion", FrameWidth = 160, FrameHeight = 160,
+            Anims = { new AnimDef("boom", 0, 6, 14.0, false) }
+        };
+
+        public static SheetDef[] All => new[] { Titan, ScoutEren, ScoutMikasa, ScoutLevi, Steam, Slash, Spark, ThunderSpear, Explosion };
     }
 }
