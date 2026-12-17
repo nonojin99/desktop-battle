@@ -1,16 +1,15 @@
 """
-동작별 PNG 프레임 폴더들을 CloudWhaleBattle용 스프라이트시트(.png)와 배치 정보(.json)로 묶습니다.
-한 동작 = 한 행, 왼쪽부터 프레임 순서. 결과를 CloudWhaleBattle/Assets 에 넣으면 임시 그림 대신 쓰입니다.
+동작별 PNG 프레임 폴더들을 TitanDesktopBattle용 스프라이트시트(.png)와 배치 정보(.json)로 묶습니다.
+한 동작 = 한 행, 왼쪽부터 프레임 순서. 결과를 TitanDesktopBattle/Assets 에 넣으면 내장 리소스보다 우선 쓰입니다.
 
 예:
-  python pack_spritesheet.py --name knight --frame 64 64 --out ../CloudWhaleBattle/Assets \
-      --anim idle=frames/knight/idle:5:loop \
-      --anim launch=frames/knight/launch:10:once \
-      --anim swing=frames/knight/swing:8:loop \
-      --anim climb=frames/knight/climb:8:loop \
-      --anim pry=frames/knight/pry:10:loop \
-      --anim fall=frames/knight/fall:10:loop \
-      --anim cheer=frames/knight/cheer:6:loop
+  python pack_spritesheet.py --name scout_levi --frame 128 128 --out ../TitanDesktopBattle/Assets \
+      --anim idle=frames/levi/idle:5:loop \
+      --anim launch=frames/levi/launch:12:once \
+      --anim zip=frames/levi/zip:10:loop \
+      --anim slash=frames/levi/slash:14:loop \
+      --anim fall=frames/levi/fall:8:loop \
+      --anim salute=frames/levi/salute:5:loop
 
   --anim 형식: 이름=폴더:fps:loop|once
   프레임 크기가 다르면 비율을 지켜 줄인 뒤 아래쪽 가운데(발끝 기준)에 맞춥니다.
@@ -49,7 +48,7 @@ def load_frames(folder, fw, fh):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--name", required=True, help="시트 이름: whale, knight, scale, puff, spark")
+    p.add_argument("--name", required=True, help="시트 이름: titan, scout_eren, scout_mikasa, scout_levi, steam, slash, spark")
     p.add_argument("--frame", type=int, nargs=2, required=True, metavar=("W", "H"))
     p.add_argument("--anim", action="append", required=True, help="이름=폴더:fps:loop|once (여러 번)")
     p.add_argument("--out", required=True)

@@ -1,0 +1,14 @@
+{
+  "name": "slash",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "anims": [
+    {
+      "name": "slash",
+      "row": 0,
+      "frames": 5,
+      "fps": 18.0,
+      "loop": false
+    }
+  ]
+}

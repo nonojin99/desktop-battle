@@ -1,0 +1,49 @@
+{
+  "name": "scout_levi",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "anims": [
+    {
+      "name": "idle",
+      "row": 0,
+      "frames": 4,
+      "fps": 5.0,
+      "loop": true
+    },
+    {
+      "name": "launch",
+      "row": 1,
+      "frames": 4,
+      "fps": 12.0,
+      "loop": false
+    },
+    {
+      "name": "zip",
+      "row": 2,
+      "frames": 4,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "slash",
+      "row": 3,
+      "frames": 4,
+      "fps": 14.0,
+      "loop": true
+    },
+    {
+      "name": "fall",
+      "row": 4,
+      "frames": 4,
+      "fps": 8.0,
+      "loop": true
+    },
+    {
+      "name": "salute",
+      "row": 5,
+      "frames": 4,
+      "fps": 5.0,
+      "loop": true
+    }
+  ]
+}

@@ -2,8 +2,9 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
-namespace CloudWhaleBattle.Engine
+namespace TitanDesktopBattle.Engine
 {
     /// <summary>
     /// 캔버스 위 Image 하나 + 프레임 재생기. X,Y는 기준점(Anchor)의 화면 좌표입니다.
@@ -32,6 +33,7 @@ namespace CloudWhaleBattle.Engine
         public string? Playing => _anim?.Name;
         public bool Finished { get; private set; }
         public double AnimTime => _time;
+        public BitmapSource? CurrentFrame => View.Source as BitmapSource;
 
         public Actor(SpriteSheet sheet, double scale = 1, double anchorX = 0.5, double anchorY = 0.5, int z = 0)
         {
@@ -44,7 +46,7 @@ namespace CloudWhaleBattle.Engine
             group.Children.Add(_flip);
             group.Children.Add(_rotate);
 
-            // 크기를 직접 지정해서 PNG의 DPI 값과 상관없이 픽셀 크기 그대로 그립니다.
+            // PNG DPI와 무관하게 DIP 기준 크기를 고정
             View = new Image
             {
                 Width = Width,
@@ -83,6 +85,12 @@ namespace CloudWhaleBattle.Engine
             }
         }
 
+        public void SetPivot(double pivotX, double pivotY)
+        {
+            var pt = new Point(pivotX, pivotY);
+            if (View.RenderTransformOrigin != pt) View.RenderTransformOrigin = pt;
+        }
+
         /// <summary>위치·회전·투명도를 화면에 반영. 매 프레임 Update 뒤에 부릅니다.</summary>
         public void Sync()
         {
@@ -91,7 +99,8 @@ namespace CloudWhaleBattle.Engine
             double sx = FlipX ? -1 : 1;
             if (_flip.ScaleX != sx) _flip.ScaleX = sx;
             if (_rotate.Angle != Rotation) _rotate.Angle = Rotation;
-            if (View.Opacity != Opacity) View.Opacity = Math.Clamp(Opacity, 0, 1);
+            double op = Math.Clamp(Opacity, 0, 1);
+            if (View.Opacity != op) View.Opacity = op;
         }
     }
 }

@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media.Imaging;
 
-namespace CloudWhaleBattle.Engine
+namespace TitanDesktopBattle.Engine
 {
-    /// <summary>잘라 둔 프레임 묶음. 프레임은 불러올 때 한 번만 자르고 Freeze 합니다.</summary>
+    /// <summary>잘라 둔 프레임 묶음. 앱 시작 시 한 번만 CroppedBitmap을 생성해 Freeze 캐싱합니다 (GC 부담 제거).</summary>
     public sealed class SpriteAnimation
     {
         public string Name { get; }
@@ -49,7 +49,7 @@ namespace CloudWhaleBattle.Engine
                             $"'{def.Name}' 시트가 작아요: '{anim.Name}' {i}번 프레임이 {source.PixelWidth}x{source.PixelHeight} 밖으로 나갑니다.");
 
                     var frame = new CroppedBitmap(source, rect);
-                    frame.Freeze(); // 다른 스레드에서도 안전하고, WPF가 변경 추적을 하지 않아 가벼워요.
+                    frame.Freeze(); // 변경 추적을 끄고 캐싱하여 매 프레임 할당 없이 빠르게 표시
                     frames[i] = frame;
                 }
                 sheet._anims[anim.Name] = new SpriteAnimation(anim.Name, frames, anim.Fps, anim.Loop);

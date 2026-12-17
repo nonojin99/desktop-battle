@@ -1,0 +1,21 @@
+{
+  "name": "steam",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "anims": [
+    {
+      "name": "puff",
+      "row": 0,
+      "frames": 6,
+      "fps": 9.0,
+      "loop": false
+    },
+    {
+      "name": "plume",
+      "row": 1,
+      "frames": 6,
+      "fps": 7.0,
+      "loop": false
+    }
+  ]
+}

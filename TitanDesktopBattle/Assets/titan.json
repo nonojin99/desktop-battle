@@ -1,0 +1,42 @@
+{
+  "name": "titan",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "anims": [
+    {
+      "name": "walk",
+      "row": 0,
+      "frames": 4,
+      "fps": 5.5,
+      "loop": true
+    },
+    {
+      "name": "roar",
+      "row": 1,
+      "frames": 4,
+      "fps": 7.0,
+      "loop": false
+    },
+    {
+      "name": "hit",
+      "row": 2,
+      "frames": 4,
+      "fps": 11.0,
+      "loop": false
+    },
+    {
+      "name": "collapse",
+      "row": 3,
+      "frames": 4,
+      "fps": 5.0,
+      "loop": false
+    },
+    {
+      "name": "dissolve",
+      "row": 4,
+      "frames": 6,
+      "fps": 5.0,
+      "loop": false
+    }
+  ]
+}

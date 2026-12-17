@@ -1,0 +1,14 @@
+{
+  "name": "spark",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "anims": [
+    {
+      "name": "spark",
+      "row": 0,
+      "frames": 5,
+      "fps": 18.0,
+      "loop": false
+    }
+  ]
+}
