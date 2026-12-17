@@ -1,0 +1,14 @@
+{
+  "name": "clash_spark",
+  "frameWidth": 96,
+  "frameHeight": 96,
+  "anims": [
+    {
+      "name": "spark",
+      "row": 0,
+      "frames": 5,
+      "fps": 18,
+      "loop": false
+    }
+  ]
+}

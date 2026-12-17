@@ -1,0 +1,14 @@
+{
+  "name": "ghost",
+  "frameWidth": 96,
+  "frameHeight": 96,
+  "anims": [
+    {
+      "name": "float",
+      "row": 0,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    }
+  ]
+}
