@@ -15,7 +15,15 @@ public enum VfxKind
     Lightning,
     Aura,
     SaveSparkle,
-    Custom
+    Custom,
+    Kamehameha,
+    SsjTransform,
+    ThunderSpear,
+    OdmSlash,
+    SaveFlash,
+    UndoShatter,
+    WindowVanish,
+    BeatPulse
 }
 
 /// <summary>

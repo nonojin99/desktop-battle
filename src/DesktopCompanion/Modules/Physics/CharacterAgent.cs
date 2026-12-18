@@ -1,4 +1,5 @@
 using System.Windows.Media.Imaging;
+using DesktopCompanion.Core.Ambient;
 using DesktopCompanion.Core.Config;
 using DesktopCompanion.Core.Contracts;
 using DesktopCompanion.Core.Physics;
@@ -14,6 +15,9 @@ namespace DesktopCompanion.Modules.Physics;
 /// </summary>
 internal sealed class CharacterAgent : ICharacterController, IDisposable
 {
+    private const string AmbientReactionOwnerId = "stage2Ambient";
+    private const string VfxPoseOwnerId = "stage3Vfx";
+
     private readonly SkinLibrary _skinLibrary;
     private readonly IWindowTracker _windowTracker;
     private readonly IVfxBus _vfxBus;
@@ -38,6 +42,8 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
     private bool _ghostMode;
     private bool _disposed;
 
+    private IDisposable? _ambientReactionLease;
+    private IDisposable? _vfxPoseLease;
     private TaskCompletionSource<bool>? _pendingMoveTcs;
     private CancellationTokenRegistration _pendingMoveCtr;
     private PxPoint _pendingMoveTargetPx;
@@ -61,6 +67,8 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
     public nint AttachedHwnd => _body.AttachedHwnd;
 
     public CharacterBrainState BrainState => _brain.State;
+
+    public bool IsBeingDragged => _brain.State == CharacterBrainState.Dragged;
 
     public bool NeedsFullFramerate =>
         !_isHidden &&
@@ -226,6 +234,110 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
         _audio.PlaySfx(IsDbzSkin ? "dbz_aura" : "aot_gas", 0.85);
     }
 
+    public void ShowReactionBadge(AmbientReactionKind kind, double durationSec)
+    {
+        if (_disposed || _isHidden || _ghostMode)
+        {
+            return;
+        }
+
+        _fxWindow.ShowReactionBadge(kind, durationSec, _clockSec());
+        _window.PositionSynchronizedPx(
+            _body.PositionPx,
+            _loadedSkin.Definition.FootAnchorRatio,
+            _body.MonitorScale,
+            _fxWindow,
+            reassertTopmost: false);
+    }
+
+    public void ClearReactionBadge()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _fxWindow.ClearReactionBadge();
+    }
+
+    /// <summary>
+    /// Plays a brief non-disruptive ambient/weather reaction pose using a BehaviorPriority.WeatherReact
+    /// lease. Never overrides an active UserDrag and automatically clears when the lease expires.
+    /// </summary>
+    public bool TryPlayAmbientReactionPose(CharacterIntent intent, double durationSec)
+    {
+        if (_disposed || _isHidden || IsBeingDragged)
+        {
+            return false;
+        }
+
+        double clampedSec = Math.Clamp(durationSec, 0.5, 4.0);
+        IDisposable? lease = AcquireBehavior(AmbientReactionOwnerId, BehaviorPriority.WeatherReact, TimeSpan.FromSeconds(clampedSec));
+        if (lease is null)
+        {
+            return false;
+        }
+
+        _ambientReactionLease?.Dispose();
+        _ambientReactionLease = lease;
+        _brain.SetExternalIntent(intent);
+        return true;
+    }
+
+    public void ClearAmbientReactionPose()
+    {
+        if (_ambientReactionLease is not null)
+        {
+            _ambientReactionLease.Dispose();
+            _ambientReactionLease = null;
+        }
+
+        _arbiter.Release(AmbientReactionOwnerId);
+        if (_vfxPoseLease is null)
+        {
+            _brain.SetExternalIntent(null);
+        }
+    }
+
+    /// <summary>
+    /// Plays a brief Stage 3 cinematic VFX character pose (beam/attack/charge/cheer)
+    /// without ever overriding an active UserDrag. Automatically clears on expiry or drag start.
+    /// </summary>
+    public bool TryPlayVfxPose(CharacterIntent intent, double durationSec)
+    {
+        if (_disposed || _isHidden || IsBeingDragged)
+        {
+            return false;
+        }
+
+        double clampedSec = Math.Clamp(durationSec, 0.35, 3.5);
+        IDisposable? lease = AcquireBehavior(VfxPoseOwnerId, BehaviorPriority.WeatherReact, TimeSpan.FromSeconds(clampedSec));
+        if (lease is null)
+        {
+            return false;
+        }
+
+        _vfxPoseLease?.Dispose();
+        _vfxPoseLease = lease;
+        _brain.SetExternalIntent(intent);
+        return true;
+    }
+
+    public void ClearVfxPose()
+    {
+        if (_vfxPoseLease is not null)
+        {
+            _vfxPoseLease.Dispose();
+            _vfxPoseLease = null;
+        }
+
+        _arbiter.Release(VfxPoseOwnerId);
+        if (_ambientReactionLease is null)
+        {
+            _brain.SetExternalIntent(null);
+        }
+    }
+
     public void SetGhostMode(bool ghost)
     {
         if (_ghostMode == ghost)
@@ -282,6 +394,27 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
         if (_disposed)
         {
             return;
+        }
+
+        // Release expired ambient/VFX reaction poses cleanly so Stage 1 autonomy resumes.
+        if (_ambientReactionLease is not null && !_arbiter.IsOwnedBy(AmbientReactionOwnerId))
+        {
+            _ambientReactionLease.Dispose();
+            _ambientReactionLease = null;
+            if (_vfxPoseLease is null)
+            {
+                _brain.SetExternalIntent(null);
+            }
+        }
+
+        if (_vfxPoseLease is not null && !_arbiter.IsOwnedBy(VfxPoseOwnerId))
+        {
+            _vfxPoseLease.Dispose();
+            _vfxPoseLease = null;
+            if (_ambientReactionLease is null)
+            {
+                _brain.SetExternalIntent(null);
+            }
         }
 
         CharacterBrainState prevState = _brain.State;
@@ -517,6 +650,9 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
 
     private void OnWindowDragStarted(PxPoint feetPx)
     {
+        // UserDrag always wins immediately over any active ambient/weather/VFX reaction pose.
+        ClearAmbientReactionPose();
+        ClearVfxPose();
         _brain.BeginDrag(feetPx, _clockSec());
     }
 
@@ -541,6 +677,8 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
         }
 
         _disposed = true;
+        ClearAmbientReactionPose();
+        ClearVfxPose();
         CancelPendingMove();
 
         if (_watchedHwnd != 0)

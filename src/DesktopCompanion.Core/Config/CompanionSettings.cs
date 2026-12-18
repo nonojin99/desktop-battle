@@ -16,6 +16,8 @@ public sealed class CompanionSettings
 
     public WeatherSettings Weather { get; set; } = new();
 
+    public AmbientSettings Ambient { get; set; } = new();
+
     public VfxSettings Vfx { get; set; } = new();
 
     public AiSettings Ai { get; set; } = new();
@@ -60,8 +62,10 @@ public sealed class GeneralSettings
     public static Dictionary<string, bool> CreateDefaultEnabledModules() => new(StringComparer.OrdinalIgnoreCase)
     {
         ["stage1Physics"] = true,
+        ["stage2Weather"] = true,
+        ["stage2Ambient"] = true,
         ["stage2WeatherAmbient"] = false,
-        ["stage3Vfx"] = false,
+        ["stage3Vfx"] = true,
         ["stage4ClipboardAssistant"] = false,
         ["stage5AppPresenter"] = false
     };
@@ -127,6 +131,8 @@ public sealed class PhysicsSettings
 /// </summary>
 public sealed class WeatherSettings
 {
+    public bool Enabled { get; set; } = true;
+
     public string LocationMode { get; set; } = "city";
 
     public string CityName { get; set; } = "Seoul";
@@ -136,6 +142,12 @@ public sealed class WeatherSettings
     public double Longitude { get; set; } = 126.9780;
 
     public int RefreshMinutes { get; set; } = 15;
+
+    public string SimMode { get; set; } = "Live";
+
+    public double ParticleDensity { get; set; } = 1.0;
+
+    public bool SnowAccumulationEnabled { get; set; } = true;
 
     public string Simulate { get; set; } = "off";
 
@@ -157,10 +169,59 @@ public sealed class WeatherSettings
 }
 
 /// <summary>
+/// Stage 2 system telemetry alert thresholds, ambient companion reactions, and HUD badge settings.
+/// </summary>
+public sealed class AmbientSettings
+{
+    public bool Enabled { get; set; } = true;
+
+    public double CpuHighThreshold { get; set; } = 85.0;
+
+    public double MemoryHighThreshold { get; set; } = 85.0;
+
+    public int BatteryLowThreshold { get; set; } = 20;
+
+    public int BatteryCriticalThreshold { get; set; } = 10;
+
+    public bool ShowSystemHudBadge { get; set; } = true;
+
+    public double AlertCooldownSeconds { get; set; } = 45.0;
+
+    public double ReactionCooldownSeconds { get; set; } = 20.0;
+}
+
+/// <summary>
 /// Stage 3 trigger-driven cinematic VFX settings.
 /// </summary>
 public sealed class VfxSettings
 {
+    public bool Enabled { get; set; } = true;
+
+    public bool EnableKeyChordHook { get; set; } = true;
+
+    public bool EnableWindowCloseVfx { get; set; } = true;
+
+    public bool EnableSystemAlertVfx { get; set; } = true;
+
+    public bool EnableAudioBeatVfx { get; set; } = false;
+
+    public double GlobalCooldownSeconds { get; set; } = 1.2;
+
+    public int MaxConcurrentEffects { get; set; } = 4;
+
+    public double IntensityScale { get; set; } = 1.0;
+
+    public bool ReduceFlashing { get; set; } = false;
+
+    public double BeatSensitivity { get; set; } = 1.45;
+
+    public string Preset1Effect { get; set; } = "aot.thunder_spear";
+
+    public string Preset2Effect { get; set; } = "dbz.kamehameha";
+
+    public string Preset3Effect { get; set; } = "aot.levi_slash_combo";
+
+    // Preserved M0/Stage 1-2 keys for 100% SchemaVersion=1 backward compatibility.
     public bool KeyboardTriggersEnabled { get; set; } = true;
 
     public bool IgnoreInjectedKeys { get; set; } = true;

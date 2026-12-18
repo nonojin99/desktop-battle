@@ -162,6 +162,39 @@ internal static class User32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool AreDpiAwarenessContextsEqual(nint dpiContextA, nint dpiContextB);
 
+    // Stage 3 observe-only WH_KEYBOARD_LL hook interop
+    public const int WH_KEYBOARD_LL = 13;
+    public const uint WM_USER = 0x0400;
+    public const uint PM_NOREMOVE = 0x0000;
+    public const nuint WM_KEYDOWN = 0x0100;
+    public const nuint WM_SYSKEYDOWN = 0x0104;
+    public const uint LLKHF_LOWER_IL_INJECTED = 0x00000002;
+    public const uint LLKHF_INJECTED = 0x00000010;
+    public const int VK_SHIFT = 0x10;
+    public const int VK_CONTROL = 0x11;
+    public const int VK_MENU = 0x12;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool PeekMessageW(out MSG lpMsg, nint hWnd, uint wMsgFilterMin, uint wMsgFilterMax, uint wRemoveMsg);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern nint SetWindowsHookExW(
+        int idHook,
+        LowLevelKeyboardProc lpfn,
+        nint hMod,
+        uint dwThreadId);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool UnhookWindowsHookEx(nint hhk);
+
+    [DllImport("user32.dll")]
+    public static extern nint CallNextHookEx(nint hhk, int nCode, nuint wParam, nint lParam);
+
+    [DllImport("user32.dll")]
+    public static extern short GetAsyncKeyState(int vKey);
+
     public static string GetClassNameString(nint hWnd)
     {
         char[] buffer = new char[256];
@@ -183,3 +216,16 @@ internal static class User32
         return actual > 0 ? new string(buffer, 0, actual) : string.Empty;
     }
 }
+
+internal delegate nint LowLevelKeyboardProc(int nCode, nuint wParam, nint lParam);
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct KBDLLHOOKSTRUCT
+{
+    public uint vkCode;
+    public uint scanCode;
+    public uint flags;
+    public uint time;
+    public nuint dwExtraInfo;
+}
+

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Interop;
 using DesktopCompanion.Core.Contracts;
+using DesktopCompanion.Modules.Vfx;
 using DesktopCompanion.Shell;
 using DesktopCompanion.Win32;
 using WpfPoint = System.Windows.Point;
@@ -18,6 +19,8 @@ internal sealed class OverlayHost : IOverlayHost, IDisposable
     private readonly Dictionary<nint, FxLayerWindow> _fxLayers = new();
     private readonly List<WeakReference<Window>> _interactiveWindows = new();
 
+    private VfxSpriteLibrary? _vfxSprites;
+    private bool _reduceFlashing;
     private ISuppressionController? _suppression;
     private bool _disposed;
 
@@ -29,13 +32,37 @@ internal sealed class OverlayHost : IOverlayHost, IDisposable
 
     public MessageWindow MessageWindow => _messageWindow;
 
-    public OverlayHost(MessageWindow messageWindow, DisplayManager displayManager)
+    public OverlayHost(
+        MessageWindow messageWindow,
+        DisplayManager displayManager,
+        VfxSpriteLibrary? vfxSprites = null,
+        bool reduceFlashing = false)
     {
         _messageWindow = messageWindow ?? throw new ArgumentNullException(nameof(messageWindow));
         _displayManager = displayManager ?? throw new ArgumentNullException(nameof(displayManager));
+        _vfxSprites = vfxSprites;
+        _reduceFlashing = reduceFlashing;
 
         RebuildFxLayers();
         _displayManager.MonitorsChanged += OnMonitorsChanged;
+    }
+
+    public void AttachVfxSpriteLibrary(VfxSpriteLibrary spriteLibrary)
+    {
+        _vfxSprites = spriteLibrary ?? throw new ArgumentNullException(nameof(spriteLibrary));
+        foreach (FxLayerWindow layer in _fxLayers.Values)
+        {
+            layer.AttachSpriteLibrary(_vfxSprites);
+        }
+    }
+
+    public void SetReduceFlashing(bool reduceFlashing)
+    {
+        _reduceFlashing = reduceFlashing;
+        foreach (FxLayerWindow layer in _fxLayers.Values)
+        {
+            layer.SetReduceFlashing(reduceFlashing);
+        }
     }
 
     public void AttachSuppression(ISuppressionController suppression)
@@ -118,6 +145,19 @@ internal sealed class OverlayHost : IOverlayHost, IDisposable
         }
 
         return _fxLayers.Values.FirstOrDefault();
+    }
+
+    public FxLayerWindow? GetFxLayerForMonitor(nint monitorHandle) =>
+        _fxLayers.TryGetValue(monitorHandle, out FxLayerWindow? layer) ? layer : null;
+
+    public IReadOnlyCollection<FxLayerWindow> FxLayers => _fxLayers.Values;
+
+    public void ClearAllWeather(bool releaseBitmaps = false)
+    {
+        foreach (FxLayerWindow layer in _fxLayers.Values)
+        {
+            layer.ClearWeather(releaseBitmaps);
+        }
     }
 
     public bool HasActiveFx()
@@ -223,7 +263,7 @@ internal sealed class OverlayHost : IOverlayHost, IDisposable
             }
             else
             {
-                var layer = new FxLayerWindow(m);
+                var layer = new FxLayerWindow(m, _vfxSprites, _reduceFlashing);
                 _fxLayers[m.Handle] = layer;
             }
         }

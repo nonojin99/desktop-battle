@@ -3,7 +3,10 @@ using System.IO;
 using System.Windows.Threading;
 using DesktopCompanion.Core.Config;
 using DesktopCompanion.Core.Contracts;
+using DesktopCompanion.Modules.Ambient;
 using DesktopCompanion.Modules.Physics;
+using DesktopCompanion.Modules.Vfx;
+using DesktopCompanion.Modules.Weather;
 using DesktopCompanion.Shell;
 using DesktopCompanion.Win32;
 using Forms = System.Windows.Forms;
@@ -13,14 +16,17 @@ namespace DesktopCompanion.Overlay;
 
 /// <summary>
 /// Root composition container implementing ICompanionHost: wires settings persistence,
-/// embedded assets &amp; SkinLibrary, WinEventHookThread, WindowTracker, SuspendController,
-/// OverlayHost, VfxBus, FrameLoop, HotkeyManager, AudioEngine, TrayController, and Stage 1 PhysicsModule.
+/// embedded assets &amp; SkinLibrary/VfxSpriteLibrary, WinEventHookThread, WindowTracker,
+/// SuspendController, OverlayHost, VfxBus, FrameLoop, HotkeyManager, AudioEngine,
+/// TrayController, Stage 1 PhysicsModule, Stage 2 WeatherModule &amp; AmbientModule,
+/// and Stage 3 VfxModule.
 /// </summary>
 internal sealed class CompanionHost : ICompanionHost, IDisposable
 {
     private readonly string _settingsPath;
     private readonly ResourceResolver _resources;
     private readonly SkinLibrary _skinLibrary;
+    private readonly VfxSpriteLibrary _vfxSpriteLibrary;
     private readonly UiDispatcher _uiDispatcher;
     private readonly MessageWindow _messageWindow;
     private readonly DisplayManager _displayManager;
@@ -34,6 +40,9 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
     private readonly TrayController _trayController;
     private readonly VfxBus _vfxBus;
     private readonly PhysicsModule _physicsModule;
+    private readonly WeatherModule _weatherModule;
+    private readonly AmbientModule _ambientModule;
+    private readonly VfxModule _vfxModule;
     private readonly ModuleRegistry _moduleRegistry;
 
     private bool _paused;
@@ -69,6 +78,7 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
 
         _resources = new ResourceResolver();
         _skinLibrary = new SkinLibrary(_resources);
+        _vfxSpriteLibrary = new VfxSpriteLibrary(_resources);
         _uiDispatcher = new UiDispatcher(dispatcher);
         _messageWindow = new MessageWindow();
         _displayManager = new DisplayManager();
@@ -76,7 +86,7 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
         _frameLoop = new FrameLoop(dispatcher);
         Func<double> clockSec = () => _frameLoop.CurrentTimeSec;
 
-        _overlayHost = new OverlayHost(_messageWindow, _displayManager);
+        _overlayHost = new OverlayHost(_messageWindow, _displayManager, _vfxSpriteLibrary, Settings.Vfx.ReduceFlashing);
         _windowTracker = new WindowTracker(_displayManager, _winEventHookThread, _uiDispatcher, clockSec);
         _hotkeyManager = new HotkeyManager(_messageWindow);
         _suspendController = new SuspendController(
@@ -99,9 +109,15 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
         _trayController = new TrayController(_resources, _uiDispatcher);
         _vfxBus = new VfxBus(_overlayHost, _suspendController, Settings.Vfx, clockSec);
         _physicsModule = new PhysicsModule(_skinLibrary, clockSec);
+        _weatherModule = new WeatherModule(_overlayHost);
+        _ambientModule = new AmbientModule(_weatherModule, dispatcher);
+        _vfxModule = new VfxModule(_resources, _ambientModule, clockSec);
         _moduleRegistry = new ModuleRegistry((title, text) => _trayController.ShowBalloonTip(title, text, Forms.ToolTipIcon.Warning));
 
         _moduleRegistry.Register(_physicsModule);
+        _moduleRegistry.Register(_weatherModule);
+        _moduleRegistry.Register(_ambientModule);
+        _moduleRegistry.Register(_vfxModule);
 
         WireEvents();
     }
@@ -166,6 +182,7 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
 
         _windowTracker.Tick(totalTimeSec);
         _physicsModule.Step(dtSec, totalTimeSec);
+        _weatherModule.Step(dtSec, totalTimeSec);
         _vfxBus.Update(dtSec);
 
         // Periodic 5-second topmost re-assert fallback (never every frame).
@@ -176,8 +193,10 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
             _physicsModule.ReassertTopmost();
         }
 
-        // Dynamic FrameLoop tiering: drop to Low (10Hz) when all characters are idle/sitting and no VFX are active.
-        bool needFull = _vfxBus.HasAnyActiveEffects || _physicsModule.AnyCharacterActiveMotion;
+        // Dynamic FrameLoop tiering: drop to Low (10Hz) when characters are idle/sitting, weather has no visuals, and no VFX are active.
+        bool needFull = _vfxBus.HasAnyActiveEffects ||
+                        _physicsModule.AnyCharacterActiveMotion ||
+                        _weatherModule.HasActiveVisuals;
         _frameLoop.SetTier(needFull ? FrameLoopTier.Full : FrameLoopTier.Low);
     }
 
@@ -327,6 +346,7 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
     {
         _paused = !_paused;
         _frameLoop.SetPaused(_paused);
+        _vfxModule.SetPaused(_paused);
         _trayController.RequestRebuild();
     }
 

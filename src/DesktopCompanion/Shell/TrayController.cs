@@ -18,6 +18,8 @@ internal sealed class TrayController : ITrayMenuService, IDisposable
     private readonly Icon? _appIcon;
     private readonly List<SectionEntry> _sections = new();
     private bool _rebuildPending;
+    private bool _rebuildDeferred;
+    private Forms.ContextMenuStrip? _deferredOpenMenu;
     private bool _disposed;
 
     public event Action? TrayDoubleClicked;
@@ -111,6 +113,30 @@ internal sealed class TrayController : ITrayMenuService, IDisposable
 
     private void RebuildMenu()
     {
+        if (_notifyIcon.ContextMenuStrip is { Visible: true } openMenu)
+        {
+            _rebuildDeferred = true;
+            if (!ReferenceEquals(_deferredOpenMenu, openMenu))
+            {
+                if (_deferredOpenMenu is not null)
+                {
+                    _deferredOpenMenu.Closed -= OnOpenMenuClosed;
+                }
+
+                _deferredOpenMenu = openMenu;
+                openMenu.Closed += OnOpenMenuClosed;
+            }
+
+            return;
+        }
+
+        _rebuildDeferred = false;
+        if (_deferredOpenMenu is not null)
+        {
+            _deferredOpenMenu.Closed -= OnOpenMenuClosed;
+            _deferredOpenMenu = null;
+        }
+
         var menu = new Forms.ContextMenuStrip();
         bool addedAny = false;
 
@@ -148,6 +174,26 @@ internal sealed class TrayController : ITrayMenuService, IDisposable
         Forms.ContextMenuStrip? old = _notifyIcon.ContextMenuStrip;
         _notifyIcon.ContextMenuStrip = menu;
         old?.Dispose();
+    }
+
+    private void OnOpenMenuClosed(object? sender, Forms.ToolStripDropDownClosedEventArgs e)
+    {
+        if (sender is Forms.ContextMenuStrip closedMenu)
+        {
+            closedMenu.Closed -= OnOpenMenuClosed;
+            if (ReferenceEquals(_deferredOpenMenu, closedMenu))
+            {
+                _deferredOpenMenu = null;
+            }
+        }
+
+        if (_disposed || !_rebuildDeferred)
+        {
+            return;
+        }
+
+        _rebuildDeferred = false;
+        RequestRebuild();
     }
 
     private Forms.ToolStripItem CreateToolStripItem(TrayItemSpec spec)
@@ -191,6 +237,13 @@ internal sealed class TrayController : ITrayMenuService, IDisposable
         }
 
         _disposed = true;
+        _rebuildDeferred = false;
+        if (_deferredOpenMenu is not null)
+        {
+            _deferredOpenMenu.Closed -= OnOpenMenuClosed;
+            _deferredOpenMenu = null;
+        }
+
         _notifyIcon.Visible = false;
         _notifyIcon.ContextMenuStrip?.Dispose();
         _notifyIcon.Dispose();

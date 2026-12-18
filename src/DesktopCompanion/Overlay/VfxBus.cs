@@ -36,6 +36,7 @@ internal sealed class VfxBus : IVfxBus
     public void UpdateSettings(VfxSettings settings)
     {
         _settings = settings ?? new VfxSettings();
+        _overlayHost.SetReduceFlashing(_settings.ReduceFlashing);
     }
 
     public void Emit(VfxEvent vfxEvent)
@@ -55,6 +56,7 @@ internal sealed class VfxBus : IVfxBus
 
         bool isStage5 = string.Equals(vfxEvent.Source, "stage5", StringComparison.OrdinalIgnoreCase);
         bool isStage1 = string.Equals(vfxEvent.Source, "stage1", StringComparison.OrdinalIgnoreCase);
+        bool isStage3 = vfxEvent.Source.StartsWith("stage3", StringComparison.OrdinalIgnoreCase);
 
         if (state == SuppressionState.PresentationPresenter && !isStage5 && !isStage1)
         {
@@ -62,15 +64,21 @@ internal sealed class VfxBus : IVfxBus
         }
 
         // Enforce global cooldown except for Stage 5 transitions, Stage 1 movement VFX,
+        // Stage 3 engine-governed events (already cooldown/concurrency-governed by VfxTriggerEngine),
         // explicit ReplaceGroup updates, or Critical priority (#8 §4.6).
         bool cooldownExempt =
             isStage5 ||
             isStage1 ||
+            isStage3 ||
             !string.IsNullOrEmpty(vfxEvent.ReplaceGroup) ||
             vfxEvent.Priority == VfxPriority.Critical;
 
+        double globalCooldownSec = double.IsFinite(_settings.GlobalCooldownSeconds)
+            ? Math.Max(0.0, _settings.GlobalCooldownSeconds)
+            : Math.Max(0.0, _settings.GlobalCooldownSec);
+
         double now = _clockSec();
-        if (!cooldownExempt && (now - _lastGlobalEmitSec) < _settings.GlobalCooldownSec)
+        if (!cooldownExempt && (now - _lastGlobalEmitSec) < globalCooldownSec)
         {
             return;
         }
@@ -97,7 +105,8 @@ internal sealed class VfxBus : IVfxBus
             primaryLayer.SpawnEffect(ev);
         }
 
-        // If an effect spans two monitors (e.g. ODM wire or beam crossing monitors), also render on target monitor.
+        // If an effect spans two monitors (e.g. ODM wire, Kamehameha, or Thunder Spear crossing monitors),
+        // also render on the target monitor using its own local DIP coordinate space.
         if (ev.TargetPx != default && ev.TargetPx != ev.OriginPx)
         {
             FxLayerWindow? targetLayer = _overlayHost.GetFxLayerAt(ev.TargetPx);
