@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "globalCooldownSec": 1.2,
+  "maxConcurrentCinematic": 1,
+  "rules": [
+    {
+      "id": "hotkey_thunder_spear",
+      "enabled": true,
+      "when": {
+        "type": "hotkey",
+        "keys": "Ctrl+Alt+1"
+      },
+      "effect": "aot.thunder_spear",
+      "anchor": "cursor",
+      "priority": "cinematic",
+      "sfx": "sfx_aot_spear.wav",
+      "cooldownSec": 1.5
+    },
+    {
+      "id": "hotkey_kamehameha",
+      "enabled": true,
+      "when": {
+        "type": "hotkey",
+        "keys": "Ctrl+Alt+2"
+      },
+      "effect": "dbz.kamehameha",
+      "anchor": "character",
+      "priority": "cinematic",
+      "sfx": "sfx_dbz_beam.wav",
+      "cooldownSec": 2.0
+    },
+    {
+      "id": "hotkey_levi_slash",
+      "enabled": true,
+      "when": {
+        "type": "hotkey",
+        "keys": "Ctrl+Alt+3"
+      },
+      "effect": "aot.levi_slash_combo",
+      "anchor": "character",
+      "priority": "cinematic",
+      "sfx": "sfx_aot_slash.wav",
+      "cooldownSec": 1.5
+    },
+    {
+      "id": "save_sparkle",
+      "enabled": true,
+      "when": {
+        "type": "keyChord",
+        "chord": "Ctrl+S"
+      },
+      "effect": "core.save_sparkle",
+      "anchor": "foregroundWindowTop",
+      "priority": "normal",
+      "sfx": "sfx_dbz_clash.wav",
+      "cooldownSec": 3.0
+    },
+    {
+      "id": "undo_spam_teleport",
+      "enabled": true,
+      "when": {
+        "type": "keyChord",
+        "chord": "Ctrl+Z",
+        "count": 5,
+        "withinSec": 2.0
+      },
+      "effect": "dbz.instant_transmission",
+      "anchor": "character",
+      "priority": "normal",
+      "sfx": "sfx_dbz_teleport.wav",
+      "cooldownSec": 5.0
+    },
+    {
+      "id": "cpu_high_aura",
+      "enabled": true,
+      "when": {
+        "type": "system",
+        "alert": "CpuHigh"
+      },
+      "effect": "dbz.ki_aura",
+      "anchor": "character",
+      "priority": "ambient",
+      "sfx": "sfx_dbz_aura.wav",
+      "cooldownSec": 600.0
+    },
+    {
+      "id": "ac_connected_lightning",
+      "enabled": true,
+      "when": {
+        "type": "system",
+        "alert": "AcConnected"
+      },
+      "effect": "aot.transform_lightning",
+      "anchor": "character",
+      "priority": "normal",
+      "sfx": "sfx_aot_transform.wav",
+      "cooldownSec": 30.0
+    },
+    {
+      "id": "window_close_steam",
+      "enabled": true,
+      "when": {
+        "type": "window",
+        "event": "destroyed",
+        "minAreaPx": 200000
+      },
+      "effect": "aot.steam_burst",
+      "anchor": "window",
+      "priority": "ambient",
+      "sfx": "sfx_aot_gas.wav",
+      "cooldownSec": 20.0
+    },
+    {
+      "id": "audio_beat_shockwave",
+      "enabled": false,
+      "when": {
+        "type": "beat",
+        "minStrength": 0.6
+      },
+      "effect": "core.shockwave",
+      "anchor": "character",
+      "priority": "ambient",
+      "cooldownSec": 0.4
+    }
+  ]
+}

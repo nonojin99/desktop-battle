@@ -1,5 +1,11 @@
 bin/
 obj/
+src/**/bin/
+src/**/obj/
+tests/**/bin/
+tests/**/obj/
+**/__pycache__/
+*.pdb
 .vs/
 *.user
 frames/

@@ -1,0 +1,35 @@
+{
+  "name": "dbz_krillin",
+  "frameWidth": 144,
+  "frameHeight": 144,
+  "anims": [
+    {
+      "name": "idle",
+      "row": 0,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    {
+      "name": "float",
+      "row": 1,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "shock",
+      "row": 2,
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "cheer",
+      "row": 3,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    }
+  ]
+}
