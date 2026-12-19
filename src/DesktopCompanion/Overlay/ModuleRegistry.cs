@@ -101,6 +101,44 @@ internal sealed class ModuleRegistry : IDisposable
         }
     }
 
+    public bool IsRunning(string moduleId) =>
+        _entries.Any(e => e.Running && string.Equals(e.Module.ModuleId, moduleId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Persists a module's enabled flag and starts or stops it immediately (used by opt-in modules such as Stage 4).
+    /// </summary>
+    public void SetEnabled(string moduleId, bool enabled, CompanionSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        settings.General.EnabledModules[moduleId] = enabled;
+
+        ModuleEntry? entry = _entries.FirstOrDefault(e => string.Equals(e.Module.ModuleId, moduleId, StringComparison.OrdinalIgnoreCase));
+        if (entry is null || !entry.Initialized)
+        {
+            return;
+        }
+
+        try
+        {
+            if (enabled && !entry.Running)
+            {
+                entry.Module.Start();
+                entry.Running = true;
+            }
+            else if (!enabled && entry.Running)
+            {
+                entry.Module.Stop();
+                entry.Running = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Module '{entry.Module.ModuleId}' {(enabled ? "Start" : "Stop")} failed.", ex);
+            entry.Running = false;
+            _notifyFault?.Invoke("DesktopCompanion", $"Module '{entry.Module.DisplayName}' stopped due to an error.");
+        }
+    }
+
     public void NotifySettingsChanged(CompanionSettings settings)
     {
         for (int i = 0; i < _entries.Count; i++)

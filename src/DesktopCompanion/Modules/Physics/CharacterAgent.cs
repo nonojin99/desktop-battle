@@ -17,6 +17,7 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
 {
     private const string AmbientReactionOwnerId = "stage2Ambient";
     private const string VfxPoseOwnerId = "stage3Vfx";
+    private const string AssistantPoseOwnerId = "stage4ClipboardAssistant";
 
     private readonly SkinLibrary _skinLibrary;
     private readonly IWindowTracker _windowTracker;
@@ -44,6 +45,7 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
 
     private IDisposable? _ambientReactionLease;
     private IDisposable? _vfxPoseLease;
+    private IDisposable? _assistantPoseLease;
     private TaskCompletionSource<bool>? _pendingMoveTcs;
     private CancellationTokenRegistration _pendingMoveCtr;
     private PxPoint _pendingMoveTargetPx;
@@ -293,7 +295,7 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
         }
 
         _arbiter.Release(AmbientReactionOwnerId);
-        if (_vfxPoseLease is null)
+        if (_vfxPoseLease is null && _assistantPoseLease is null)
         {
             _brain.SetExternalIntent(null);
         }
@@ -332,7 +334,48 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
         }
 
         _arbiter.Release(VfxPoseOwnerId);
-        if (_ambientReactionLease is null)
+        if (_ambientReactionLease is null && _assistantPoseLease is null)
+        {
+            _brain.SetExternalIntent(null);
+        }
+    }
+
+    /// <summary>
+    /// Holds a Stage 4 assistant pose (think / talk / point) while its speech bubble is up, via a
+    /// BehaviorPriority.AssistantSpeech lease. Never starts during a drag; expires on its own after the TTL.
+    /// </summary>
+    public bool TryPlayAssistantPose(CharacterIntent intent, double ttlSec)
+    {
+        if (_disposed || _isHidden || IsBeingDragged)
+        {
+            return false;
+        }
+
+        // Re-acquiring under the same owner replaces the old lease and refreshes its TTL.
+        double clampedSec = Math.Clamp(ttlSec, 1.0, 120.0);
+        IDisposable? lease = AcquireBehavior(AssistantPoseOwnerId, BehaviorPriority.AssistantSpeech, TimeSpan.FromSeconds(clampedSec));
+        if (lease is null)
+        {
+            return false;
+        }
+
+        IDisposable? previous = _assistantPoseLease;
+        _assistantPoseLease = lease;
+        previous?.Dispose();
+        _brain.SetExternalIntent(intent);
+        return true;
+    }
+
+    public void ClearAssistantPose()
+    {
+        if (_assistantPoseLease is not null)
+        {
+            _assistantPoseLease.Dispose();
+            _assistantPoseLease = null;
+        }
+
+        _arbiter.Release(AssistantPoseOwnerId);
+        if (_ambientReactionLease is null && _vfxPoseLease is null)
         {
             _brain.SetExternalIntent(null);
         }
@@ -401,7 +444,7 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
         {
             _ambientReactionLease.Dispose();
             _ambientReactionLease = null;
-            if (_vfxPoseLease is null)
+            if (_vfxPoseLease is null && _assistantPoseLease is null)
             {
                 _brain.SetExternalIntent(null);
             }
@@ -411,7 +454,17 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
         {
             _vfxPoseLease.Dispose();
             _vfxPoseLease = null;
-            if (_ambientReactionLease is null)
+            if (_ambientReactionLease is null && _assistantPoseLease is null)
+            {
+                _brain.SetExternalIntent(null);
+            }
+        }
+
+        if (_assistantPoseLease is not null && !_arbiter.IsOwnedBy(AssistantPoseOwnerId))
+        {
+            _assistantPoseLease.Dispose();
+            _assistantPoseLease = null;
+            if (_ambientReactionLease is null && _vfxPoseLease is null)
             {
                 _brain.SetExternalIntent(null);
             }
@@ -650,9 +703,10 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
 
     private void OnWindowDragStarted(PxPoint feetPx)
     {
-        // UserDrag always wins immediately over any active ambient/weather/VFX reaction pose.
+        // UserDrag always wins immediately over any active ambient/weather/VFX/assistant pose.
         ClearAmbientReactionPose();
         ClearVfxPose();
+        ClearAssistantPose();
         _brain.BeginDrag(feetPx, _clockSec());
     }
 
@@ -679,6 +733,7 @@ internal sealed class CharacterAgent : ICharacterController, IDisposable
         _disposed = true;
         ClearAmbientReactionPose();
         ClearVfxPose();
+        ClearAssistantPose();
         CancelPendingMove();
 
         if (_watchedHwnd != 0)

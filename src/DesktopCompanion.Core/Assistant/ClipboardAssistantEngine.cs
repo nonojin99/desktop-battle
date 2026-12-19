@@ -372,7 +372,8 @@ public sealed class ClipboardAssistantEngine
         SetView(AssistantBubblePhase.Error, "앗, 잘 안 됐어요", message, buttons, AutoHideSeconds());
     }
 
-    private void ShowNotice(string title, string body)
+    /// <summary>Shows a short informational bubble with no buttons (e.g. "module enabled", "private content skipped").</summary>
+    public void ShowNotice(string title, string body)
     {
         CancelInflight();
         _snapshot = null;
@@ -453,7 +454,8 @@ public sealed class ClipboardAssistantEngine
         return cleaned.Length <= MaxAnswerChars ? cleaned : cleaned[..MaxAnswerChars].TrimEnd() + "…";
     }
 
-    internal static string FriendlyError(LlmResult result)
+    /// <summary>User-facing Korean message for a failed completion (also used by the settings window's connection test).</summary>
+    public static string FriendlyError(LlmResult result)
     {
         string baseMessage = result.Error switch
         {

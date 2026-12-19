@@ -48,8 +48,24 @@ Windows 바탕화면 위에 투명·최상위·클릭 투과 창(`WS_EX_TRANSPAR
 
 ---
 
+## 3. DesktopCompanion — Stage 4 AI 클립보드 비서
+
+캐릭터 머리 위에 **클릭할 수 있는 말풍선**을 띄워, 복사한 글을 요약·번역·설명하거나 에러 로그·코드·JSON·계산식을 분석합니다. 말풍선을 눌러도 지금 쓰던 창의 포커스를 뺏지 않습니다.
+
+1. 트레이 메뉴 → **AI 클립보드 비서 사용 (Stage 4)** 를 켭니다 (기본은 꺼짐).
+2. 트레이 → **AI 클립보드 비서 (Stage 4) → AI 비서 설정…** 에서 공급자(OpenAI / Anthropic / Ollama), 모델 이름, API 키를 넣고 **연결 테스트** 후 저장합니다.
+3. 글을 복사하고 `Ctrl+Alt+A` → 말풍선의 버튼(요약·번역·에러 분석·코드 리뷰 등)을 누릅니다. `Ctrl+Alt+X`로 닫습니다.
+   - 설정의 **복사할 때마다 자동으로 말풍선 띄우기**를 켜면 단축키 없이도 복사할 때 말풍선이 뜹니다.
+
+- **키 보관**: API 키는 `settings.json`에 들어가지 않고, Windows DPAPI(현재 사용자)로 암호화해 `%LOCALAPPDATA%\DesktopCompanion\secrets\`에 저장합니다. 다른 계정·다른 PC로 복사하면 읽을 수 없습니다.
+- **보내지 않는 내용**: API 키·토큰·개인 키·비밀번호·카드 번호·주민등록번호로 보이는 글, 비밀번호 관리자가 "기록 제외"로 표시한 클립보드는 AI로 보내지 않습니다. 긴 글은 앞 4,000자만 보냅니다(`ai.maxInputChars`).
+- **엔드포인트**: https 주소만 허용하며, http는 `localhost`(Ollama·LM Studio)만 허용합니다.
+
+---
+
 ## 직접 다시 빌드하기 (Windows)
 
 - 진격의 거인 빌드: `build_exe.bat` 실행 → `release\TitanDesktopBattle.exe`
 - 드래곤볼 Z 빌드: `build_dbz_exe.bat` 실행 → `release\DragonBallBattle.exe`
+- DesktopCompanion 빌드: `build_companion_exe.bat` 실행 → `release\DesktopCompanion.exe` (코어 테스트: `dotnet test tests\DesktopCompanion.Core.Tests`)
 - 커스텀 스프라이트 교체: 실행 파일 옆에 `Assets/{시트명}.png`를 넣으면 내장 리소스보다 우선 불러옵니다.
