@@ -11,4 +11,8 @@
     <AssemblyName>DesktopCompanion.Core</AssemblyName>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="DesktopCompanion.Core.Tests" />
+  </ItemGroup>
+
 </Project>

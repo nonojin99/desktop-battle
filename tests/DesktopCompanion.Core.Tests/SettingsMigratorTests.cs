@@ -251,3 +251,43 @@ public sealed class SettingsMigratorTests
         Assert.False(migrated.Vfx.Enabled);
     }
 }
+
+public sealed class AiSettingsMigrationTests
+{
+    [Fact]
+    public void AiSection_IsNormalized()
+    {
+        const string json = """
+            {
+              "schemaVersion": 1,
+              "ai": {
+                "provider": "OpenAI",
+                "model": "  my-model  ",
+                "bubbleAutoHideSeconds": 9999,
+                "maxInputChars": 1,
+                "requestTimeoutSeconds": 0,
+                "responseLanguage": ""
+              }
+            }
+            """;
+
+        CompanionSettings settings = SettingsMigrator.Deserialize(json);
+
+        Assert.Equal("openai", settings.Ai.Provider);
+        Assert.Equal("my-model", settings.Ai.Model);
+        Assert.Equal(300, settings.Ai.BubbleAutoHideSeconds);
+        Assert.Equal(500, settings.Ai.MaxInputChars);
+        Assert.Equal(5, settings.Ai.RequestTimeoutSeconds);
+        Assert.Equal("ko", settings.Ai.ResponseLanguage);
+    }
+
+    [Fact]
+    public void LegacyAiSection_GetsNewDefaults_AndUnknownProviderBecomesNone()
+    {
+        CompanionSettings settings = SettingsMigrator.Deserialize("""{ "ai": { "provider": "gemini" } }""");
+
+        Assert.Equal("none", settings.Ai.Provider);
+        Assert.Equal(4000, settings.Ai.MaxInputChars);
+        Assert.Equal(30, settings.Ai.RequestTimeoutSeconds);
+    }
+}

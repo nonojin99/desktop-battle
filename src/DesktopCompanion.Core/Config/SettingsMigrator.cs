@@ -462,6 +462,15 @@ public static class SettingsMigrator
             settings.Vfx.Preset3Effect = "aot.levi_slash_combo";
         }
 
+        // Stage 4 AI assistant: unknown providers fall back to "none"; numeric knobs are clamped.
+        settings.Ai.Provider = DesktopCompanion.Core.Assistant.Llm.LlmProviderIds.Normalize(settings.Ai.Provider);
+        settings.Ai.Model = (settings.Ai.Model ?? string.Empty).Trim();
+        settings.Ai.Endpoint = (settings.Ai.Endpoint ?? string.Empty).Trim();
+        settings.Ai.ResponseLanguage = string.IsNullOrWhiteSpace(settings.Ai.ResponseLanguage) ? "ko" : settings.Ai.ResponseLanguage.Trim();
+        settings.Ai.BubbleAutoHideSeconds = Math.Clamp(settings.Ai.BubbleAutoHideSeconds, 0, 300);
+        settings.Ai.MaxInputChars = Math.Clamp(settings.Ai.MaxInputChars, 500, 20000);
+        settings.Ai.RequestTimeoutSeconds = Math.Clamp(settings.Ai.RequestTimeoutSeconds, 5, 180);
+
         // Presenter defaults.
         settings.Presenter.WatchedApps ??= new List<string> { "powerpnt", "code", "excel", "msedge", "chrome" };
 
