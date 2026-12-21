@@ -253,6 +253,11 @@ public sealed class AiSettings
     public int BubbleAutoHideSeconds { get; set; } = 15;
 
     public string ResponseLanguage { get; set; } = "ko";
+
+    /// <summary>Clipboard text beyond this many characters is cut before it is sent.</summary>
+    public int MaxInputChars { get; set; } = 4000;
+
+    public int RequestTimeoutSeconds { get; set; } = 30;
 }
 
 /// <summary>

@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using DesktopCompanion.Core.Config;
 using DesktopCompanion.Core.Contracts;
 using DesktopCompanion.Modules.Ambient;
+using DesktopCompanion.Modules.Assistant;
 using DesktopCompanion.Modules.Physics;
 using DesktopCompanion.Modules.Vfx;
 using DesktopCompanion.Modules.Weather;
@@ -19,7 +20,7 @@ namespace DesktopCompanion.Overlay;
 /// embedded assets &amp; SkinLibrary/VfxSpriteLibrary, WinEventHookThread, WindowTracker,
 /// SuspendController, OverlayHost, VfxBus, FrameLoop, HotkeyManager, AudioEngine,
 /// TrayController, Stage 1 PhysicsModule, Stage 2 WeatherModule &amp; AmbientModule,
-/// and Stage 3 VfxModule.
+/// Stage 3 VfxModule, and the opt-in Stage 4 ClipboardAssistantModule.
 /// </summary>
 internal sealed class CompanionHost : ICompanionHost, IDisposable
 {
@@ -43,6 +44,7 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
     private readonly WeatherModule _weatherModule;
     private readonly AmbientModule _ambientModule;
     private readonly VfxModule _vfxModule;
+    private readonly ClipboardAssistantModule _assistantModule;
     private readonly ModuleRegistry _moduleRegistry;
 
     private bool _paused;
@@ -112,12 +114,14 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
         _weatherModule = new WeatherModule(_overlayHost);
         _ambientModule = new AmbientModule(_weatherModule, dispatcher);
         _vfxModule = new VfxModule(_resources, _ambientModule, clockSec);
+        _assistantModule = new ClipboardAssistantModule(_overlayHost, dispatcher);
         _moduleRegistry = new ModuleRegistry((title, text) => _trayController.ShowBalloonTip(title, text, Forms.ToolTipIcon.Warning));
 
         _moduleRegistry.Register(_physicsModule);
         _moduleRegistry.Register(_weatherModule);
         _moduleRegistry.Register(_ambientModule);
         _moduleRegistry.Register(_vfxModule);
+        _moduleRegistry.Register(_assistantModule);
 
         WireEvents();
     }
@@ -313,8 +317,23 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
                 Id: "ctrl.customBgm",
                 Label: "커스텀 BGM 선택… (Pick Custom BGM)",
                 Kind: TrayItemKind.Action,
-                OnClick: PickCustomBgm)
+                OnClick: PickCustomBgm),
+            TrayItemSpec.Separator("sep.ctrl3"),
+            new TrayItemSpec(
+                Id: "ctrl.stage4",
+                Label: "AI 클립보드 비서 사용 (Stage 4)",
+                Kind: TrayItemKind.Toggle,
+                IsChecked: _moduleRegistry.IsRunning(ClipboardAssistantModule.Id),
+                OnClick: ToggleClipboardAssistant)
         };
+    }
+
+    private void ToggleClipboardAssistant()
+    {
+        bool next = !_moduleRegistry.IsRunning(ClipboardAssistantModule.Id);
+        _moduleRegistry.SetEnabled(ClipboardAssistantModule.Id, next, Settings);
+        SaveSettings();
+        _trayController.RequestRebuild();
     }
 
     private IReadOnlyList<TrayItemSpec> BuildSystemTrayItems()
