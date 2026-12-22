@@ -1,0 +1,14 @@
+{
+  "name": "dark_volley",
+  "frameWidth": 96,
+  "frameHeight": 96,
+  "anims": [
+    {
+      "name": "impact",
+      "row": 0,
+      "frames": 5,
+      "fps": 16,
+      "loop": false
+    }
+  ]
+}

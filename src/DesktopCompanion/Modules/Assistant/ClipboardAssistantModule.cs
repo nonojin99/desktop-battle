@@ -23,7 +23,6 @@ internal sealed class ClipboardAssistantModule : ICompanionModule
 
     private const string TraySectionId = "stage4ClipboardAssistant";
     private const string HotkeyAskId = "stage4.askClipboard";
-    private const string HotkeyDismissId = "stage4.dismissBubble";
     private const double RepositionThresholdPx = 2.0;
 
     // One shared client for the app lifetime; per-request timeouts live in the providers.
@@ -83,7 +82,6 @@ internal sealed class ClipboardAssistantModule : ICompanionModule
 
         HotkeySettings hk = _host.Settings.Hotkeys;
         _host.Hotkeys.Register(HotkeyAskId, hk.AskClipboard, AskClipboardNow);
-        _host.Hotkeys.Register(HotkeyDismissId, hk.DismissBubble, () => _engine.Dismiss());
         _host.Tray.RegisterSection(TraySectionId, 45, BuildTrayItems);
         _tick.Start();
 
@@ -122,12 +120,19 @@ internal sealed class ClipboardAssistantModule : ICompanionModule
         {
             _host.Suppression.StateChanged -= OnSuppressionChanged;
             _host.Hotkeys.Unregister(HotkeyAskId);
-            _host.Hotkeys.Unregister(HotkeyDismissId);
             _host.Tray.UnregisterSection(TraySectionId);
         }
 
         ClearCharacterPose();
         _bubble?.Hide();
+    }
+
+    /// <summary>Dismisses the clipboard assistant speech bubble (invoked by shared Ctrl+Alt+X hotkey).</summary>
+    public void DismissBubble()
+    {
+        _engine?.Dismiss();
+        _bubble?.Hide();
+        ClearCharacterPose();
     }
 
     public void OnSettingsChanged(CompanionSettings settings)

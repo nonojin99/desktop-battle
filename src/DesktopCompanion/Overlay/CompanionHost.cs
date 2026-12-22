@@ -6,6 +6,7 @@ using DesktopCompanion.Core.Contracts;
 using DesktopCompanion.Modules.Ambient;
 using DesktopCompanion.Modules.Assistant;
 using DesktopCompanion.Modules.Physics;
+using DesktopCompanion.Modules.Presenter;
 using DesktopCompanion.Modules.Vfx;
 using DesktopCompanion.Modules.Weather;
 using DesktopCompanion.Shell;
@@ -20,7 +21,7 @@ namespace DesktopCompanion.Overlay;
 /// embedded assets &amp; SkinLibrary/VfxSpriteLibrary, WinEventHookThread, WindowTracker,
 /// SuspendController, OverlayHost, VfxBus, FrameLoop, HotkeyManager, AudioEngine,
 /// TrayController, Stage 1 PhysicsModule, Stage 2 WeatherModule &amp; AmbientModule,
-/// Stage 3 VfxModule, and the opt-in Stage 4 ClipboardAssistantModule.
+/// Stage 3 VfxModule, Stage 4 ClipboardAssistantModule, and Stage 5 AppPresenterModule.
 /// </summary>
 internal sealed class CompanionHost : ICompanionHost, IDisposable
 {
@@ -45,6 +46,7 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
     private readonly AmbientModule _ambientModule;
     private readonly VfxModule _vfxModule;
     private readonly ClipboardAssistantModule _assistantModule;
+    private readonly AppPresenterModule _presenterModule;
     private readonly ModuleRegistry _moduleRegistry;
 
     private bool _paused;
@@ -115,6 +117,7 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
         _ambientModule = new AmbientModule(_weatherModule, dispatcher);
         _vfxModule = new VfxModule(_resources, _ambientModule, clockSec);
         _assistantModule = new ClipboardAssistantModule(_overlayHost, dispatcher);
+        _presenterModule = new AppPresenterModule(_overlayHost, dispatcher);
         _moduleRegistry = new ModuleRegistry((title, text) => _trayController.ShowBalloonTip(title, text, Forms.ToolTipIcon.Warning));
 
         _moduleRegistry.Register(_physicsModule);
@@ -122,6 +125,7 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
         _moduleRegistry.Register(_ambientModule);
         _moduleRegistry.Register(_vfxModule);
         _moduleRegistry.Register(_assistantModule);
+        _moduleRegistry.Register(_presenterModule);
 
         WireEvents();
     }
@@ -230,6 +234,11 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
         _hotkeyManager.Register("muteBgm", hk.MuteBgm, ToggleBgmMute);
         _hotkeyManager.Register("ghostToggle", hk.GhostToggle, () => _physicsModule.ToggleUserGhostMode());
         _hotkeyManager.Register("summonCharacters", hk.SummonCharacters, () => _physicsModule.SummonAllToPrimaryMonitor());
+        _hotkeyManager.Register("dismissBubble", hk.DismissBubble, () =>
+        {
+            _assistantModule.DismissBubble();
+            _presenterModule.DismissBubble();
+        });
     }
 
     private void RegisterCoreTraySections()
@@ -324,7 +333,13 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
                 Label: "AI 클립보드 비서 사용 (Stage 4)",
                 Kind: TrayItemKind.Toggle,
                 IsChecked: _moduleRegistry.IsRunning(ClipboardAssistantModule.Id),
-                OnClick: ToggleClipboardAssistant)
+                OnClick: ToggleClipboardAssistant),
+            new TrayItemSpec(
+                Id: "ctrl.stage5",
+                Label: "발표 / 앱 해설 도우미 사용 (Stage 5)",
+                Kind: TrayItemKind.Toggle,
+                IsChecked: _moduleRegistry.IsRunning(AppPresenterModule.Id),
+                OnClick: ToggleAppPresenter)
         };
     }
 
@@ -332,6 +347,14 @@ internal sealed class CompanionHost : ICompanionHost, IDisposable
     {
         bool next = !_moduleRegistry.IsRunning(ClipboardAssistantModule.Id);
         _moduleRegistry.SetEnabled(ClipboardAssistantModule.Id, next, Settings);
+        SaveSettings();
+        _trayController.RequestRebuild();
+    }
+
+    private void ToggleAppPresenter()
+    {
+        bool next = !_moduleRegistry.IsRunning(AppPresenterModule.Id);
+        _moduleRegistry.SetEnabled(AppPresenterModule.Id, next, Settings);
         SaveSettings();
         _trayController.RequestRebuild();
     }

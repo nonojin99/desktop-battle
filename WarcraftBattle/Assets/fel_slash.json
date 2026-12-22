@@ -1,0 +1,14 @@
+{
+  "name": "fel_slash",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "anims": [
+    {
+      "name": "slash",
+      "row": 0,
+      "frames": 5,
+      "fps": 16,
+      "loop": false
+    }
+  ]
+}

@@ -19,7 +19,7 @@ internal sealed class FakeProtector : IBytesProtector
             throw new CryptographicException("Key not valid for use in specified state.");
         }
 
-        return protectedData.Reverse().Select(b => (byte)(b ^ 0x5A)).ToArray();
+        return Enumerable.Reverse(protectedData).Select(b => (byte)(b ^ 0x5A)).ToArray();
     }
 }
 

@@ -1,0 +1,14 @@
+{
+  "name": "fire_burst",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "anims": [
+    {
+      "name": "boom",
+      "row": 0,
+      "frames": 6,
+      "fps": 14,
+      "loop": false
+    }
+  ]
+}

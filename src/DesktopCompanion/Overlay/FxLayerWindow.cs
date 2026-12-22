@@ -67,6 +67,9 @@ internal sealed class FxLayerWindow : Window
     private readonly LinearGradientBrush _beamOuterBrush;
     private readonly LinearGradientBrush _beamMidBrush;
     private readonly LinearGradientBrush _beamCoreBrush;
+    private readonly LinearGradientBrush _fireOuterBrush;
+    private readonly LinearGradientBrush _fireMidBrush;
+    private readonly LinearGradientBrush _fireCoreBrush;
     private readonly LinearGradientBrush _ssjPillarOuterBrush;
     private readonly LinearGradientBrush _ssjPillarInnerBrush;
 
@@ -116,6 +119,19 @@ internal sealed class FxLayerWindow : Window
         _beamCoreBrush = CreateHorizontalBeamBrush(
             WpfColor.FromArgb(0, 255, 255, 255),
             WpfColor.FromArgb(240, 240, 253, 255),
+            WpfColor.FromArgb(255, 255, 255, 255));
+
+        _fireOuterBrush = CreateHorizontalBeamBrush(
+            WpfColor.FromArgb(0, 191, 54, 12),
+            WpfColor.FromArgb(210, 230, 74, 25),
+            WpfColor.FromArgb(245, 255, 87, 34));
+        _fireMidBrush = CreateHorizontalBeamBrush(
+            WpfColor.FromArgb(0, 255, 145, 0),
+            WpfColor.FromArgb(235, 255, 171, 0),
+            WpfColor.FromArgb(255, 255, 213, 79));
+        _fireCoreBrush = CreateHorizontalBeamBrush(
+            WpfColor.FromArgb(0, 255, 248, 225),
+            WpfColor.FromArgb(245, 255, 243, 176),
             WpfColor.FromArgb(255, 255, 255, 255));
 
         _ssjPillarOuterBrush = CreateVerticalPillarBrush(
@@ -538,6 +554,30 @@ internal sealed class FxLayerWindow : Window
                 RentEllipses(eff, 3);  // concentric audio-reactive golden/cyan rings
                 break;
 
+            case VfxKind.DeepBreath:
+                RentRects(eff, 3);     // dragonfire beam outer/mid/core
+                RentEllipses(eff, 2);  // charge orb + sweeping impact ring
+                RentSprites(eff, 2);   // 2x wc_vfx_fire_burst
+                break;
+
+            case VfxKind.Cataclysm:
+                RentLines(eff, 8);     // glowing molten lava fissures
+                RentEllipses(eff, 2);  // shockwave rings
+                RentSprites(eff, 3);   // 3x wc_vfx_magma_crack eruptions
+                break;
+
+            case VfxKind.FelSlash:
+                RentLines(eff, 6);     // twin warglaive neon fel slash lines
+                RentEllipses(eff, 2);  // metamorphosis aura + impact ring
+                RentSprites(eff, 2);   // 2x wc_vfx_fel_slash
+                break;
+
+            case VfxKind.DarkArrows:
+                RentLines(eff, 8);     // diagonal violet shadow arrow rain
+                RentEllipses(eff, 1);  // banshee wail shockwave ring
+                RentSprites(eff, 2);   // 2x wc_vfx_dark_volley
+                break;
+
             case VfxKind.OdmWireAnchor:
                 RentLines(eff, 2);
                 RentEllipses(eff, 1);
@@ -620,6 +660,22 @@ internal sealed class FxLayerWindow : Window
 
             case VfxKind.BeatPulse:
                 UpdateBeatPulse(eff, easeOut, fade);
+                break;
+
+            case VfxKind.DeepBreath:
+                UpdateDeepBreath(eff, t, easeOut, fade);
+                break;
+
+            case VfxKind.Cataclysm:
+                UpdateCataclysm(eff, t, easeOut, fade);
+                break;
+
+            case VfxKind.FelSlash:
+                UpdateFelSlash(eff, t, easeOut, fade, whiteBrush);
+                break;
+
+            case VfxKind.DarkArrows:
+                UpdateDarkArrows(eff, t, easeOut, fade);
                 break;
 
             case VfxKind.OdmWireAnchor:
@@ -1389,6 +1445,222 @@ internal sealed class FxLayerWindow : Window
         {
             double r = (10.0 + (32.0 * easeOut * scale));
             PositionEllipse(eff.Ellipses[2], ox, oy, r, r, null, whiteBrush, Math.Max(0.8, 1.6 * fade), fade * Math.Min(0.35, maxOp * 0.55));
+        }
+    }
+
+    private void UpdateDeepBreath(ActiveEffect eff, double t, double easeOut, double fade)
+    {
+        double ox = eff.OriginDip.X;
+        double oy = eff.OriginDip.Y;
+        double tx = eff.TargetDip.X;
+        double ty = eff.TargetDip.Y;
+        double scale = Math.Clamp(eff.Intensity, 0.5, 1.5);
+
+        double sweepX = ox + ((tx - ox) * Math.Clamp((t - 0.12) / 0.72, 0.0, 1.0));
+        double sweepY = ty;
+        double dx = sweepX - ox;
+        double dy = sweepY - oy;
+        double len = Math.Max(20.0, Math.Sqrt((dx * dx) + (dy * dy)));
+        double angleDeg = Math.Atan2(dy, dx) * (180.0 / Math.PI);
+
+        double beamOp = t < 0.18 ? t / 0.18 : (t > 0.80 ? Math.Max(0.0, (1.0 - t) / 0.20) : 0.94);
+        double pulse = 1.0 + (0.14 * Math.Sin(t * 36.0));
+        double thick = 56.0 * scale * pulse;
+
+        DrawBeamRect(eff, 0, ox, oy, len, thick * 1.35, angleDeg, _fireOuterBrush, beamOp * 0.86);
+        DrawBeamRect(eff, 1, ox, oy, len, thick * 0.82, angleDeg, _fireMidBrush, beamOp * 0.94);
+        DrawBeamRect(eff, 2, ox, oy, len, thick * 0.36, angleDeg, _fireCoreBrush, beamOp * 0.98);
+
+        if (eff.Ellipses.Count >= 1)
+        {
+            double orbR = (28.0 + (18.0 * Math.Sin(t * 28.0))) * scale;
+            double flashCap = GetFlashCap(0.32);
+            PositionEllipse(eff.Ellipses[0], ox, oy, orbR, orbR, _fireMidBrush, _fireCoreBrush, 2.5, Math.Min(flashCap, beamOp * flashCap));
+        }
+
+        if (eff.Ellipses.Count >= 2)
+        {
+            double ringR = (24.0 + (96.0 * easeOut)) * scale;
+            PositionEllipse(eff.Ellipses[1], sweepX, sweepY, ringR, ringR * 0.42, null, GetBrush(WpfColor.FromArgb(230, 255, 112, 32)), Math.Max(1.2, 5.0 * fade), fade * 0.88);
+        }
+
+        if (eff.Sprites.Count >= 1)
+        {
+            double s = (138.0 + (54.0 * easeOut)) * scale;
+            DrawSpriteByProgress(eff.Sprites[0], "wc_vfx_fire_burst", "boom", (t * 2.2) % 1.0, sweepX, sweepY - 26.0, s, s, t * 40.0, beamOp * 0.96);
+        }
+
+        if (eff.Sprites.Count >= 2)
+        {
+            double midX = (ox + sweepX) * 0.5;
+            double midY = (oy + sweepY) * 0.5;
+            double s = (112.0 + (38.0 * easeOut)) * scale;
+            DrawSpriteByProgress(eff.Sprites[1], "wc_vfx_fire_burst", "boom", ((t * 2.2) + 0.45) % 1.0, midX, midY, s, s, -t * 35.0, beamOp * 0.85);
+        }
+    }
+
+    private void UpdateCataclysm(ActiveEffect eff, double t, double easeOut, double fade)
+    {
+        Rect area = eff.TargetRectDip.IsEmpty ? new Rect(0, 0, Width, Height) : eff.TargetRectDip;
+        double baseY = Math.Max(area.Top + 40.0, area.Bottom - 10.0);
+        double scale = Math.Clamp(eff.Intensity, 0.5, 1.5);
+        SolidColorBrush outerLava = GetBrush(WpfColor.FromArgb(235, 255, 86, 16));
+        SolidColorBrush coreLava = GetBrush(WpfColor.FromArgb(250, 255, 224, 96));
+
+        double crackOp = t < 0.14 ? t / 0.14 : (t > 0.72 ? Math.Max(0.0, (1.0 - t) / 0.28) : 0.94);
+
+        for (int i = 0; i < eff.Lines.Count; i++)
+        {
+            Line l = eff.Lines[i];
+            int idx = i / 2;
+            double xBase = area.Left + (area.Width * (0.14 + (idx * 0.22)));
+            double spread = (idx % 2 == 0 ? 1.0 : -1.0) * (76.0 + ((idx * 17) % 34)) * scale * Math.Min(1.0, t * 2.6);
+            double height = (58.0 + ((idx * 29) % 44)) * scale * Math.Min(1.0, t * 2.6);
+            l.X1 = xBase;
+            l.Y1 = baseY;
+            l.X2 = xBase + spread;
+            l.Y2 = baseY - height;
+            bool isCore = (i & 1) == 1;
+            l.Stroke = isCore ? coreLava : outerLava;
+            l.StrokeThickness = isCore ? 3.2 : 8.5;
+            l.StrokeStartLineCap = PenLineCap.Round;
+            l.StrokeEndLineCap = PenLineCap.Round;
+            l.Opacity = crackOp;
+        }
+
+        if (eff.Ellipses.Count >= 1)
+        {
+            double r = (36.0 + (220.0 * easeOut)) * scale;
+            PositionEllipse(eff.Ellipses[0], area.Left + (area.Width * 0.5), baseY - 12.0, r, r * 0.28, null, outerLava, Math.Max(1.5, 7.0 * fade), fade * 0.85);
+        }
+
+        if (eff.Ellipses.Count >= 2)
+        {
+            double r = (24.0 + (120.0 * easeOut)) * scale;
+            double flashCap = GetFlashCap(0.32);
+            PositionEllipse(eff.Ellipses[1], area.Left + (area.Width * 0.5), baseY - 18.0, r, r * 0.45, _fireMidBrush, null, 0.0, Math.Min(flashCap, fade * flashCap));
+        }
+
+        for (int i = 0; i < eff.Sprites.Count; i++)
+        {
+            double px = area.Left + (area.Width * (0.24 + (i * 0.26)));
+            double s = (146.0 + (58.0 * easeOut)) * scale;
+            double phase = Math.Clamp((t - (i * 0.10)) / 0.80, 0.0, 1.0);
+            DrawSpriteByProgress(eff.Sprites[i], "wc_vfx_magma_crack", "erupt", phase, px, baseY - (56.0 * scale), s, s, 0.0, crackOp);
+        }
+    }
+
+    private void UpdateFelSlash(ActiveEffect eff, double t, double easeOut, double fade, SolidColorBrush whiteBrush)
+    {
+        double ox = eff.OriginDip.X;
+        double oy = eff.OriginDip.Y;
+        double tx = eff.TargetDip.X;
+        double ty = eff.TargetDip.Y;
+        double scale = Math.Clamp(eff.Intensity, 0.5, 1.5);
+        SolidColorBrush felBrush = GetBrush(WpfColor.FromArgb(245, 57, 255, 20));
+        SolidColorBrush felCore = GetBrush(WpfColor.FromArgb(245, 195, 255, 155));
+
+        double cx = ox + ((tx - ox) * Math.Min(1.0, t * 1.4));
+        double cy = oy + ((ty - oy) * Math.Min(1.0, t * 1.4));
+
+        for (int i = 0; i < eff.Lines.Count; i++)
+        {
+            Line l = eff.Lines[i];
+            double ang = (i * (Math.PI / 3.0)) + (t * 2.2) + ((eff.Seed % 7) * 0.2);
+            double rad = (62.0 + (34.0 * easeOut)) * scale;
+            l.X1 = cx - (Math.Cos(ang) * rad);
+            l.Y1 = cy - (Math.Sin(ang) * rad);
+            l.X2 = cx + (Math.Cos(ang) * rad);
+            l.Y2 = cy + (Math.Sin(ang) * rad);
+            l.Stroke = (i % 3 == 0) ? whiteBrush : ((i & 1) == 0 ? felBrush : felCore);
+            l.StrokeThickness = Math.Max(1.2, 4.8 * fade);
+            l.StrokeStartLineCap = PenLineCap.Round;
+            l.StrokeEndLineCap = PenLineCap.Round;
+            l.Opacity = fade * 0.94;
+        }
+
+        if (eff.Ellipses.Count >= 1)
+        {
+            double r = (24.0 + (88.0 * easeOut)) * scale;
+            PositionEllipse(eff.Ellipses[0], cx, cy, r, r, null, felBrush, Math.Max(1.2, 4.2 * fade), fade * 0.88);
+        }
+
+        if (eff.Ellipses.Count >= 2)
+        {
+            double r = (18.0 + (48.0 * easeOut)) * scale;
+            double flashCap = GetFlashCap(0.30);
+            PositionEllipse(eff.Ellipses[1], cx, cy, r, r, felCore, null, 0.0, Math.Min(flashCap, fade * flashCap));
+        }
+
+        if (eff.Sprites.Count >= 1)
+        {
+            double s = (138.0 + (42.0 * easeOut)) * scale;
+            DrawSpriteByProgress(eff.Sprites[0], "wc_vfx_fel_slash", "slash", t, cx, cy, s, s, -35.0 + (t * 80.0), fade * 0.96);
+        }
+
+        if (eff.Sprites.Count >= 2)
+        {
+            double s = (128.0 + (36.0 * easeOut)) * scale;
+            DrawSpriteByProgress(eff.Sprites[1], "wc_vfx_fel_slash", "slash", Math.Min(1.0, t * 1.15), cx + 18.0, cy - 10.0, s, s, 145.0 - (t * 70.0), fade * 0.90);
+        }
+    }
+
+    private void UpdateDarkArrows(ActiveEffect eff, double t, double easeOut, double fade)
+    {
+        double ox = eff.OriginDip.X;
+        double oy = eff.OriginDip.Y;
+        double tx = eff.TargetDip.X;
+        double ty = eff.TargetDip.Y;
+        double scale = Math.Clamp(eff.Intensity, 0.5, 1.5);
+        SolidColorBrush violetBrush = GetBrush(WpfColor.FromArgb(245, 179, 136, 255));
+        SolidColorBrush tealBrush = GetBrush(WpfColor.FromArgb(235, 92, 240, 214));
+
+        for (int i = 0; i < eff.Lines.Count; i++)
+        {
+            Line l = eff.Lines[i];
+            double stagger = (i * 0.08);
+            double u = Math.Clamp((t - stagger) / 0.45, 0.0, 1.0);
+            double offX = ((i - 3.5) * 34.0) * scale;
+            double sx = ox + offX;
+            double sy = oy + ((i % 2 == 0) ? -18.0 : 18.0);
+            double ex = tx + offX;
+            double ey = ty + ((i % 3) * 14.0);
+            double dx = ex - sx;
+            double dy = ey - sy;
+            double len = Math.Max(1.0, Math.Sqrt((dx * dx) + (dy * dy)));
+            double ux = dx / len;
+            double uy = dy / len;
+            double px = sx + (dx * u);
+            double py = sy + (dy * u);
+            l.X1 = px - (ux * 34.0 * scale);
+            l.Y1 = py - (uy * 34.0 * scale);
+            l.X2 = px + (ux * 22.0 * scale);
+            l.Y2 = py + (uy * 22.0 * scale);
+            l.Stroke = (i & 1) == 0 ? violetBrush : tealBrush;
+            l.StrokeThickness = 3.4;
+            l.StrokeStartLineCap = PenLineCap.Round;
+            l.StrokeEndLineCap = PenLineCap.Triangle;
+            l.Opacity = (t < stagger || u >= 0.99) ? 0.0 : Math.Min(1.0, fade * 1.35);
+        }
+
+        if (eff.Ellipses.Count >= 1)
+        {
+            double r = (22.0 + (116.0 * easeOut)) * scale;
+            PositionEllipse(eff.Ellipses[0], tx, ty, r, r, null, violetBrush, Math.Max(1.2, 4.0 * fade), fade * 0.85);
+        }
+
+        if (eff.Sprites.Count >= 1)
+        {
+            double p = Math.Clamp((t - 0.18) / 0.82, 0.0, 1.0);
+            double s = (108.0 + (44.0 * p)) * scale;
+            DrawSpriteByProgress(eff.Sprites[0], "wc_vfx_dark_volley", "impact", p, tx, ty, s, s, -t * 50.0, t < 0.18 ? 0.0 : fade * 0.96);
+        }
+
+        if (eff.Sprites.Count >= 2)
+        {
+            double p = Math.Clamp((t - 0.32) / 0.68, 0.0, 1.0);
+            double s = (96.0 + (36.0 * p)) * scale;
+            DrawSpriteByProgress(eff.Sprites[1], "wc_vfx_dark_volley", "impact", p, tx - (46.0 * scale), ty + (14.0 * scale), s, s, t * 65.0, t < 0.32 ? 0.0 : fade * 0.88);
         }
     }
 

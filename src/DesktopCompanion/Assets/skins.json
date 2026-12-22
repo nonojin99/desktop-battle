@@ -275,6 +275,106 @@
         "beam": "slash",
         "hit": "fall"
       }
+    },
+    {
+      "id": "wc_onyxia",
+      "displayName": "오닉시아 (Onyxia)",
+      "series": "wc",
+      "sheetAsset": "wc_onyxia.png",
+      "metaAsset": "wc_onyxia.json",
+      "accentArgb": "#FFFF5722",
+      "travelStyle": "Teleport",
+      "defaultScale": 1.15,
+      "footAnchorRatio": 0.9125,
+      "intentMap": {
+        "idle": "idle",
+        "walk": "idle",
+        "sit": "idle",
+        "hang": "idle",
+        "jump": "attack",
+        "fall": "idle",
+        "drag": "charge",
+        "attack": "attack",
+        "charge": "charge",
+        "cheer": "charge",
+        "beam": "beam",
+        "hit": "charge"
+      }
+    },
+    {
+      "id": "wc_deathwing",
+      "displayName": "데스윙 (Deathwing)",
+      "series": "wc",
+      "sheetAsset": "wc_deathwing.png",
+      "metaAsset": "wc_deathwing.json",
+      "accentArgb": "#FFFF6D00",
+      "travelStyle": "Teleport",
+      "defaultScale": 1.2,
+      "footAnchorRatio": 0.907,
+      "intentMap": {
+        "idle": "idle",
+        "walk": "idle",
+        "sit": "idle",
+        "hang": "idle",
+        "jump": "attack",
+        "fall": "idle",
+        "drag": "charge",
+        "attack": "attack",
+        "charge": "charge",
+        "cheer": "charge",
+        "beam": "beam",
+        "hit": "charge"
+      }
+    },
+    {
+      "id": "wc_illidan",
+      "displayName": "일리단 스톰레이지 (Illidan)",
+      "series": "wc",
+      "sheetAsset": "wc_illidan.png",
+      "metaAsset": "wc_illidan.json",
+      "accentArgb": "#FF39FF14",
+      "travelStyle": "Teleport",
+      "defaultScale": 1.0,
+      "footAnchorRatio": 0.9097,
+      "intentMap": {
+        "idle": "idle",
+        "walk": "idle",
+        "sit": "idle",
+        "hang": "idle",
+        "jump": "attack",
+        "fall": "idle",
+        "drag": "charge",
+        "attack": "attack",
+        "charge": "charge",
+        "cheer": "charge",
+        "beam": "beam",
+        "hit": "charge"
+      }
+    },
+    {
+      "id": "wc_sylvanas",
+      "displayName": "실바나스 윈드러너 (Sylvanas)",
+      "series": "wc",
+      "sheetAsset": "wc_sylvanas.png",
+      "metaAsset": "wc_sylvanas.json",
+      "accentArgb": "#FFB388FF",
+      "travelStyle": "Teleport",
+      "defaultScale": 1.0,
+      "footAnchorRatio": 0.9167,
+      "intentMap": {
+        "idle": "idle",
+        "walk": "idle",
+        "sit": "idle",
+        "hang": "idle",
+        "jump": "attack",
+        "fall": "idle",
+        "drag": "charge",
+        "attack": "attack",
+        "charge": "charge",
+        "cheer": "charge",
+        "beam": "beam",
+        "hit": "charge"
+      }
     }
   ]
 }

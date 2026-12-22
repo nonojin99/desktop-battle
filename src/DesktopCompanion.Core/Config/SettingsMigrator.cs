@@ -259,6 +259,22 @@ public static class SettingsMigrator
             {
                 SetModuleFlagIgnoreCase(settings.General.EnabledModules, "stage3Vfx", true);
             }
+
+            JsonElement presenterEl = default;
+            bool hasStage5Fields =
+                TryGetPropertyIgnoreCase(root, "presenter", out presenterEl) &&
+                presenterEl.ValueKind == JsonValueKind.Object &&
+                (TryGetPropertyIgnoreCase(presenterEl, "enableComPptExtraction", out _) ||
+                 TryGetPropertyIgnoreCase(presenterEl, "ttsRate", out _) ||
+                 TryGetPropertyIgnoreCase(presenterEl, "autoBriefOnAppSwitch", out _));
+
+            if (!hasStage5Fields &&
+                TryGetModuleFlagIgnoreCase(settings.General.EnabledModules, "stage5AppPresenter", out bool s5) &&
+                !s5)
+            {
+                SetModuleFlagIgnoreCase(settings.General.EnabledModules, "stage5AppPresenter", true);
+                settings.Presenter.Enabled = true;
+            }
         }
     }
 
@@ -471,8 +487,13 @@ public static class SettingsMigrator
         settings.Ai.MaxInputChars = Math.Clamp(settings.Ai.MaxInputChars, 500, 20000);
         settings.Ai.RequestTimeoutSeconds = Math.Clamp(settings.Ai.RequestTimeoutSeconds, 5, 180);
 
-        // Presenter defaults.
+        // Presenter defaults & clamps.
         settings.Presenter.WatchedApps ??= new List<string> { "powerpnt", "code", "excel", "msedge", "chrome" };
+        settings.Presenter.TtsRate = Math.Clamp(settings.Presenter.TtsRate, -5, 5);
+        settings.Presenter.TtsVolume = Math.Clamp(settings.Presenter.TtsVolume, 0, 100);
+        settings.Presenter.TtsDuckFactor = double.IsFinite(settings.Presenter.TtsDuckFactor)
+            ? Math.Clamp(settings.Presenter.TtsDuckFactor, 0.05, 1.0)
+            : 0.25;
 
         // Fill any missing/blank hotkey bindings with defaults.
         HotkeySettings defaults = new();

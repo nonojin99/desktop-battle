@@ -1,0 +1,14 @@
+{
+  "name": "magma_crack",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "anims": [
+    {
+      "name": "erupt",
+      "row": 0,
+      "frames": 6,
+      "fps": 13,
+      "loop": false
+    }
+  ]
+}

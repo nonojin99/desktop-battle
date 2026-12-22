@@ -621,6 +621,66 @@ public static class VfxPresetCatalog
             DefaultReplaceGroup: "highlight",
             DefaultSfxVolumeScale: 0.0);
 
+        var wcDeepBreath = new VfxPresetDefinition(
+            EffectId: "wc.deep_breath",
+            DisplayName: "Onyxia Deep Breath",
+            Kind: VfxKind.DeepBreath,
+            AccentArgb: 0xFFFF5722u,
+            DurationSec: 2.0,
+            DefaultPriority: VfxPriority.Cinematic,
+            SfxKeys: new[] { "sfx_wc_fire_breath.wav", "sfx_wc_dragon_roar.wav" },
+            SpriteAssetKey: "wc_vfx_fire_burst",
+            MaxFlashIntensity: 0.32,
+            DefaultCharacterPose: CharacterIntent.Beam,
+            DefaultPoseDurationSec: 1.9,
+            DefaultReplaceGroup: "cinematic.wc_deep_breath",
+            DefaultSfxVolumeScale: 1.0);
+
+        var wcCataclysm = new VfxPresetDefinition(
+            EffectId: "wc.cataclysm",
+            DisplayName: "Deathwing Cataclysm",
+            Kind: VfxKind.Cataclysm,
+            AccentArgb: 0xFFFF6D00u,
+            DurationSec: 2.2,
+            DefaultPriority: VfxPriority.Cinematic,
+            SfxKeys: new[] { "sfx_wc_cataclysm.wav", "sfx_wc_dragon_roar.wav" },
+            SpriteAssetKey: "wc_vfx_magma_crack",
+            MaxFlashIntensity: 0.32,
+            DefaultCharacterPose: CharacterIntent.Attack,
+            DefaultPoseDurationSec: 2.0,
+            DefaultReplaceGroup: "cinematic.wc_cataclysm",
+            DefaultSfxVolumeScale: 1.0);
+
+        var wcMetamorphosis = new VfxPresetDefinition(
+            EffectId: "wc.metamorphosis",
+            DisplayName: "Illidan Fel Slash Combo",
+            Kind: VfxKind.FelSlash,
+            AccentArgb: 0xFF39FF14u,
+            DurationSec: 1.45,
+            DefaultPriority: VfxPriority.Cinematic,
+            SfxKeys: new[] { "sfx_wc_fel_slash.wav" },
+            SpriteAssetKey: "wc_vfx_fel_slash",
+            MaxFlashIntensity: 0.30,
+            DefaultCharacterPose: CharacterIntent.Attack,
+            DefaultPoseDurationSec: 1.3,
+            DefaultReplaceGroup: "cinematic.wc_fel_slash",
+            DefaultSfxVolumeScale: 0.95);
+
+        var wcDarkArrows = new VfxPresetDefinition(
+            EffectId: "wc.dark_arrows",
+            DisplayName: "Sylvanas Dark Arrow Volley",
+            Kind: VfxKind.DarkArrows,
+            AccentArgb: 0xFFB388FFu,
+            DurationSec: 1.65,
+            DefaultPriority: VfxPriority.Cinematic,
+            SfxKeys: new[] { "sfx_wc_dark_arrow.wav", "sfx_wc_banshee_wail.wav" },
+            SpriteAssetKey: "wc_vfx_dark_volley",
+            MaxFlashIntensity: 0.30,
+            DefaultCharacterPose: CharacterIntent.Beam,
+            DefaultPoseDurationSec: 1.5,
+            DefaultReplaceGroup: "cinematic.wc_dark_arrows",
+            DefaultSfxVolumeScale: 0.95);
+
         var list = new List<VfxPresetDefinition>
         {
             kamehameha,
@@ -634,7 +694,11 @@ public static class VfxPresetCatalog
             windowVanish,
             beatPulse,
             powerBurst,
-            highlightPulse
+            highlightPulse,
+            wcDeepBreath,
+            wcCataclysm,
+            wcMetamorphosis,
+            wcDarkArrows
         };
 
         CanonicalPresets = new ReadOnlyCollection<VfxPresetDefinition>(list);
@@ -669,6 +733,11 @@ public static class VfxPresetCatalog
         map["power_burst"] = powerBurst;
         map["dbz.power_burst"] = powerBurst;
         map["highlight_pulse"] = highlightPulse;
+        map["deep_breath"] = wcDeepBreath;
+        map["cataclysm"] = wcCataclysm;
+        map["fel_slash"] = wcMetamorphosis;
+        map["metamorphosis"] = wcMetamorphosis;
+        map["dark_arrows"] = wcDarkArrows;
 
         Lookup = new ReadOnlyDictionary<string, VfxPresetDefinition>(map);
     }

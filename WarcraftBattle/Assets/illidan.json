@@ -1,0 +1,35 @@
+{
+  "name": "illidan",
+  "frameWidth": 144,
+  "frameHeight": 144,
+  "anims": [
+    {
+      "name": "idle",
+      "row": 0,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    {
+      "name": "charge",
+      "row": 1,
+      "frames": 4,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "attack",
+      "row": 2,
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "beam",
+      "row": 3,
+      "frames": 4,
+      "fps": 10,
+      "loop": true
+    }
+  ]
+}

@@ -67,7 +67,7 @@ public sealed class GeneralSettings
         ["stage2WeatherAmbient"] = false,
         ["stage3Vfx"] = true,
         ["stage4ClipboardAssistant"] = false,
-        ["stage5AppPresenter"] = false
+        ["stage5AppPresenter"] = true
     };
 }
 
@@ -265,9 +265,17 @@ public sealed class AiSettings
 /// </summary>
 public sealed class PresenterSettings
 {
-    public bool Enabled { get; set; } = false;
+    public bool Enabled { get; set; } = true;
 
     public bool AutoBriefOnSlideChange { get; set; } = true;
+
+    public bool AutoBriefOnAppSwitch { get; set; } = false;
+
+    public bool EnableComPptExtraction { get; set; } = true;
+
+    public bool EnableUiAutomationFallback { get; set; } = true;
+
+    public bool ExcludeIncognitoTitles { get; set; } = true;
 
     public List<string> WatchedApps { get; set; } = new()
     {
@@ -279,6 +287,16 @@ public sealed class PresenterSettings
     };
 
     public bool HighlightActiveWindow { get; set; } = true;
+
+    public bool TtsEnabled { get; set; } = false;
+
+    public int TtsRate { get; set; } = 1;
+
+    public int TtsVolume { get; set; } = 85;
+
+    public bool DuckBgmOnTts { get; set; } = true;
+
+    public double TtsDuckFactor { get; set; } = 0.25;
 }
 
 /// <summary>

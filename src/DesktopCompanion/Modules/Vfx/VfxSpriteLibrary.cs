@@ -45,7 +45,11 @@ internal sealed class VfxSpriteLibrary
         "aot_vfx_slash",
         "aot_vfx_spark",
         "aot_vfx_steam",
-        "aot_vfx_thunder_spear"
+        "aot_vfx_thunder_spear",
+        "wc_vfx_fire_burst",
+        "wc_vfx_fel_slash",
+        "wc_vfx_dark_volley",
+        "wc_vfx_magma_crack"
     };
 
     private static readonly JsonSerializerOptions JsonOptions = new()

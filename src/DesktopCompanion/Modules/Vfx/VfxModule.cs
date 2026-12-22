@@ -570,7 +570,8 @@ internal sealed class VfxModule : ICompanionModule
             _host.Characters.Primary is CharacterAgent primaryAgent &&
             !primaryAgent.IsBeingDragged)
         {
-            if (finalEvent.Kind is VfxKind.Kamehameha or VfxKind.ThunderSpear or VfxKind.OdmSlash &&
+            if (finalEvent.Kind is VfxKind.Kamehameha or VfxKind.ThunderSpear or VfxKind.OdmSlash
+                    or VfxKind.DeepBreath or VfxKind.FelSlash or VfxKind.DarkArrows &&
                 Math.Abs(finalEvent.TargetPx.X - finalEvent.OriginPx.X) > 20.0)
             {
                 primaryAgent.FacingLeft = finalEvent.TargetPx.X < finalEvent.OriginPx.X;
@@ -593,6 +594,54 @@ internal sealed class VfxModule : ICompanionModule
 
         switch (ev.Kind)
         {
+            case VfxKind.DeepBreath:
+            {
+                // Sweep dragonfire diagonally across the character's current monitor work area.
+                bool leftSide = charAnchor.X <= charMon.WorkAreaPx.Center.X;
+                PxPoint origin = new(
+                    leftSide ? charMon.WorkAreaPx.Left + (90.0 * scale) : charMon.WorkAreaPx.Right - (90.0 * scale),
+                    charMon.WorkAreaPx.Top + (95.0 * scale));
+                PxPoint target = new(
+                    leftSide ? charMon.WorkAreaPx.Right - (90.0 * scale) : charMon.WorkAreaPx.Left + (90.0 * scale),
+                    charMon.WorkAreaPx.Bottom - (48.0 * scale));
+                return ev with { OriginPx = origin, TargetPx = target };
+            }
+
+            case VfxKind.Cataclysm:
+            {
+                // Shatter across the bottom taskbar edge of the current monitor.
+                return ev with
+                {
+                    OriginPx = new PxPoint(charMon.WorkAreaPx.Center.X, charMon.WorkAreaPx.Bottom - (16.0 * scale)),
+                    TargetPx = new PxPoint(charMon.WorkAreaPx.Center.X, charMon.WorkAreaPx.Bottom - (16.0 * scale)),
+                    TargetRectPx = charMon.WorkAreaPx
+                };
+            }
+
+            case VfxKind.FelSlash:
+            {
+                PxPoint cursor = signal.CursorPx ?? GetCursorPx(charAnchor);
+                MonitorInfo cursorMon = _host.Overlay.GetMonitorAt(cursor);
+                PxPoint target = cursorMon.Handle == charMon.Handle && charAnchor.DistanceTo(cursor) >= 80.0 * scale
+                    ? cursor
+                    : new PxPoint(
+                        charAnchor.X + ((_host.Characters.Primary?.FacingLeft ?? false) ? -190.0 : 190.0) * scale,
+                        charAnchor.Y);
+                return ev with { OriginPx = charAnchor, TargetPx = target };
+            }
+
+            case VfxKind.DarkArrows:
+            {
+                PxPoint cursor = signal.CursorPx ?? GetCursorPx(charAnchor);
+                MonitorInfo cursorMon = _host.Overlay.GetMonitorAt(cursor);
+                PxPoint target = cursorMon.Handle == charMon.Handle ? cursor : charMon.WorkAreaPx.Center;
+                return ev with
+                {
+                    OriginPx = new PxPoint(target.X + (220.0 * scale), charMon.WorkAreaPx.Top + (24.0 * scale)),
+                    TargetPx = target
+                };
+            }
+
             case VfxKind.Kamehameha:
             {
                 PxPoint cursor = signal.CursorPx ?? GetCursorPx(charAnchor);
@@ -754,6 +803,38 @@ internal sealed class VfxModule : ICompanionModule
                 ShortcutHint: hk.VfxPreset3,
                 IsEnabled: vfx.Enabled,
                 OnClick: () => TriggerQuickMenuPreset(3, "aot.levi_slash_combo")),
+            new(
+                Id: "vfx.wc.submenu",
+                Label: "워크래프트 보스 이벤트",
+                Kind: TrayItemKind.Submenu,
+                IsEnabled: vfx.Enabled,
+                Children: new[]
+                {
+                    new TrayItemSpec(
+                        Id: "vfx.wc.deep_breath",
+                        Label: "오닉시아 깊은 숨결",
+                        Kind: TrayItemKind.Action,
+                        IsEnabled: vfx.Enabled,
+                        OnClick: () => TriggerQuickMenuPreset(null, "wc.deep_breath")),
+                    new TrayItemSpec(
+                        Id: "vfx.wc.cataclysm",
+                        Label: "데스윙 대격변 균열",
+                        Kind: TrayItemKind.Action,
+                        IsEnabled: vfx.Enabled,
+                        OnClick: () => TriggerQuickMenuPreset(null, "wc.cataclysm")),
+                    new TrayItemSpec(
+                        Id: "vfx.wc.metamorphosis",
+                        Label: "일리단 탈태 쌍날 참격",
+                        Kind: TrayItemKind.Action,
+                        IsEnabled: vfx.Enabled,
+                        OnClick: () => TriggerQuickMenuPreset(null, "wc.metamorphosis")),
+                    new TrayItemSpec(
+                        Id: "vfx.wc.dark_arrows",
+                        Label: "실바나스 어둠의 화살 비",
+                        Kind: TrayItemKind.Action,
+                        IsEnabled: vfx.Enabled,
+                        OnClick: () => TriggerQuickMenuPreset(null, "wc.dark_arrows"))
+                }),
             TrayItemSpec.Separator("vfx.sep1"),
             new(
                 Id: "vfx.toggle.enabled",

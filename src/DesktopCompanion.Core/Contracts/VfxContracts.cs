@@ -23,7 +23,11 @@ public enum VfxKind
     SaveFlash,
     UndoShatter,
     WindowVanish,
-    BeatPulse
+    BeatPulse,
+    DeepBreath,
+    Cataclysm,
+    FelSlash,
+    DarkArrows
 }
 
 /// <summary>

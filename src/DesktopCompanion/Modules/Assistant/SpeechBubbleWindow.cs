@@ -15,6 +15,7 @@ using WpfHorizontalAlignment = System.Windows.HorizontalAlignment;
 using WpfOrientation = System.Windows.Controls.Orientation;
 using WpfSize = System.Windows.Size;
 using WpfTextBox = System.Windows.Controls.TextBox;
+using ProgressBar = System.Windows.Controls.ProgressBar;
 
 namespace DesktopCompanion.Modules.Assistant;
 

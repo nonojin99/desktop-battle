@@ -183,7 +183,7 @@ public sealed class SettingsMigratorTests
         Assert.True(migrated.General.EnabledModules["stage2Ambient"]);
         Assert.True(migrated.General.EnabledModules["stage3Vfx"]);
         Assert.False(migrated.General.EnabledModules["stage4ClipboardAssistant"]);
-        Assert.False(migrated.General.EnabledModules["stage5AppPresenter"]);
+        Assert.True(migrated.General.EnabledModules["stage5AppPresenter"]);
     }
 
     [Fact]
@@ -249,6 +249,64 @@ public sealed class SettingsMigratorTests
 
         Assert.False(migrated.General.EnabledModules["stage3Vfx"]);
         Assert.False(migrated.Vfx.Enabled);
+    }
+
+    [Fact]
+    public void Deserialize_Stage4SettingsJson_UpgradesLegacyStage5Placeholder()
+    {
+        const string stage4Json = """
+        {
+          "schemaVersion": 1,
+          "general": {
+            "enabledModules": {
+              "stage1Physics": true,
+              "stage4ClipboardAssistant": true,
+              "stage5AppPresenter": false
+            }
+          },
+          "presenter": {
+            "enabled": false,
+            "autoBriefOnSlideChange": true
+          }
+        }
+        """;
+
+        CompanionSettings migrated = SettingsMigrator.Deserialize(stage4Json);
+
+        Assert.True(migrated.General.EnabledModules["stage4ClipboardAssistant"]);
+        Assert.True(migrated.General.EnabledModules["stage5AppPresenter"]);
+        Assert.True(migrated.Presenter.Enabled);
+    }
+
+    [Fact]
+    public void Deserialize_Stage5SettingsJson_PreservesExplicitDisableAndClampsTts()
+    {
+        const string stage5Json = """
+        {
+          "schemaVersion": 1,
+          "general": {
+            "enabledModules": {
+              "stage5AppPresenter": false
+            }
+          },
+          "presenter": {
+            "enabled": false,
+            "enableComPptExtraction": true,
+            "autoBriefOnAppSwitch": false,
+            "ttsRate": 99,
+            "ttsVolume": -20,
+            "ttsDuckFactor": 0.001
+          }
+        }
+        """;
+
+        CompanionSettings migrated = SettingsMigrator.Deserialize(stage5Json);
+
+        Assert.False(migrated.General.EnabledModules["stage5AppPresenter"]);
+        Assert.False(migrated.Presenter.Enabled);
+        Assert.Equal(5, migrated.Presenter.TtsRate);
+        Assert.Equal(0, migrated.Presenter.TtsVolume);
+        Assert.Equal(0.05, migrated.Presenter.TtsDuckFactor, precision: 4);
     }
 }
 

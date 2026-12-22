@@ -27,6 +27,7 @@ from PIL import Image
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DBZ_ASSETS = REPO_ROOT / "DragonBallBattle" / "Assets"
 AOT_ASSETS = REPO_ROOT / "TitanDesktopBattle" / "Assets"
+WC_ASSETS = REPO_ROOT / "WarcraftBattle" / "Assets"
 OUT_DIR = REPO_ROOT / "src" / "DesktopCompanion" / "Assets"
 
 LOGICAL_INTENTS = (
@@ -322,6 +323,106 @@ SKIN_SPECS: list[dict[str, Any]] = [
             "hit": "fall",
         },
     },
+    {
+        "id": "wc_onyxia",
+        "sourceDir": WC_ASSETS,
+        "sourceStem": "onyxia",
+        "required": True,
+        "displayName": "오닉시아 (Onyxia)",
+        "series": "wc",
+        "accentArgb": "#FFFF5722",
+        "travelStyle": "Teleport",
+        "defaultScale": 1.15,
+        "intentMap": {
+            "idle": "idle",
+            "walk": "idle",
+            "sit": "idle",
+            "hang": "idle",
+            "jump": "attack",
+            "fall": "idle",
+            "drag": "charge",
+            "attack": "attack",
+            "charge": "charge",
+            "cheer": "charge",
+            "beam": "beam",
+            "hit": "charge",
+        },
+    },
+    {
+        "id": "wc_deathwing",
+        "sourceDir": WC_ASSETS,
+        "sourceStem": "deathwing",
+        "required": True,
+        "displayName": "데스윙 (Deathwing)",
+        "series": "wc",
+        "accentArgb": "#FFFF6D00",
+        "travelStyle": "Teleport",
+        "defaultScale": 1.20,
+        "intentMap": {
+            "idle": "idle",
+            "walk": "idle",
+            "sit": "idle",
+            "hang": "idle",
+            "jump": "attack",
+            "fall": "idle",
+            "drag": "charge",
+            "attack": "attack",
+            "charge": "charge",
+            "cheer": "charge",
+            "beam": "beam",
+            "hit": "charge",
+        },
+    },
+    {
+        "id": "wc_illidan",
+        "sourceDir": WC_ASSETS,
+        "sourceStem": "illidan",
+        "required": True,
+        "displayName": "일리단 스톰레이지 (Illidan)",
+        "series": "wc",
+        "accentArgb": "#FF39FF14",
+        "travelStyle": "Teleport",
+        "defaultScale": 1.0,
+        "intentMap": {
+            "idle": "idle",
+            "walk": "idle",
+            "sit": "idle",
+            "hang": "idle",
+            "jump": "attack",
+            "fall": "idle",
+            "drag": "charge",
+            "attack": "attack",
+            "charge": "charge",
+            "cheer": "charge",
+            "beam": "beam",
+            "hit": "charge",
+        },
+    },
+    {
+        "id": "wc_sylvanas",
+        "sourceDir": WC_ASSETS,
+        "sourceStem": "sylvanas",
+        "required": True,
+        "displayName": "실바나스 윈드러너 (Sylvanas)",
+        "series": "wc",
+        "accentArgb": "#FFB388FF",
+        "travelStyle": "Teleport",
+        "defaultScale": 1.0,
+        "intentMap": {
+            "idle": "idle",
+            "walk": "idle",
+            "sit": "idle",
+            "hang": "idle",
+            "jump": "attack",
+            "fall": "idle",
+            "drag": "charge",
+            "attack": "attack",
+            "charge": "charge",
+            "cheer": "charge",
+            "beam": "beam",
+            "hit": "charge",
+        },
+    },
 ]
 
 # Optional VFX sprite sheets (copied flat if present)
@@ -335,9 +436,13 @@ VFX_SHEETS: list[tuple[Path, str, str]] = [
     (AOT_ASSETS, "spark", "aot_vfx_spark"),
     (AOT_ASSETS, "steam", "aot_vfx_steam"),
     (AOT_ASSETS, "thunder_spear", "aot_vfx_thunder_spear"),
+    (WC_ASSETS, "fire_burst", "wc_vfx_fire_burst"),
+    (WC_ASSETS, "fel_slash", "wc_vfx_fel_slash"),
+    (WC_ASSETS, "dark_volley", "wc_vfx_dark_volley"),
+    (WC_ASSETS, "magma_crack", "wc_vfx_magma_crack"),
 ]
 
-# Key SFX/BGM WAV files copied flat with sfx_dbz_* and sfx_aot_* prefixes
+# Key SFX/BGM WAV files copied flat with sfx_dbz_*, sfx_aot_*, and sfx_wc_* prefixes
 AUDIO_FILES: list[tuple[Path, str, str, int | None]] = [
     # DBZ SFX
     (DBZ_ASSETS, "sfx_teleport.wav", "sfx_dbz_teleport.wav", None),
@@ -362,6 +467,13 @@ AUDIO_FILES: list[tuple[Path, str, str, int | None]] = [
     (AOT_ASSETS, "sfx_stomp.wav", "sfx_aot_stomp.wav", None),
     (AOT_ASSETS, "sfx_roar.wav", "sfx_aot_roar.wav", None),
     (AOT_ASSETS, "sfx_collapse.wav", "sfx_aot_collapse.wav", None),
+    # Warcraft SFX
+    (WC_ASSETS, "sfx_dragon_roar.wav", "sfx_wc_dragon_roar.wav", None),
+    (WC_ASSETS, "sfx_fire_breath.wav", "sfx_wc_fire_breath.wav", None),
+    (WC_ASSETS, "sfx_cataclysm.wav", "sfx_wc_cataclysm.wav", None),
+    (WC_ASSETS, "sfx_fel_slash.wav", "sfx_wc_fel_slash.wav", None),
+    (WC_ASSETS, "sfx_dark_arrow.wav", "sfx_wc_dark_arrow.wav", None),
+    (WC_ASSETS, "sfx_banshee_wail.wav", "sfx_wc_banshee_wail.wav", None),
 ]
 
 
